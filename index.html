@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FMM27 Ultimate Editor</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="side" id="side">
+      <div class="brand"><div class="logo">27</div><div><b>FMM27 Editor</b><small>Save analyser &amp; editor</small></div></div>
+      <nav class="nav" id="nav"></nav>
+      <div class="current" id="current"></div>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div class="row"><button class="btn menu-btn" id="menuBtn" aria-label="Open navigation">☰</button><div><h1 id="title"></h1><div class="sub" id="subtitle"></div></div></div>
+        <div class="row" id="busy"></div>
+      </div>
+      <div id="view"></div>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <noscript>This application requires JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
