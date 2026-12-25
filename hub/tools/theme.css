@@ -1,0 +1,20 @@
+/* Shared look: gives every tool the hub's colours and font. Loaded after each tool's own styles. */
+:root:root:root{
+  color-scheme:dark;
+  --bg:#0b1220;--card:#0f1729;--panel:#0f1729;--panel2:#15223a;--ink:#e7edf7;--text:#e7edf7;
+  --mut:#8ea0bf;--muted:#8ea0bf;--dim:#8ea0bf;--line:#22304a;--border:#22304a;
+  --acc:#2fd48a;--accent:#2fd48a;--warn:#f6c453;--warnbg:#3a2e0a;
+}
+:root:root:root[data-tool=editor]{--accent:#2f6fed;--line:#2a3b5c}
+:root:root:root[data-theme=light]:not([data-tool=editor]){
+  color-scheme:light;
+  --bg:#eef2f8;--card:#fff;--panel:#fff;--panel2:#f2f5fa;--ink:#122036;--text:#122036;
+  --mut:#55667f;--muted:#55667f;--dim:#55667f;--line:#d6deea;--border:#d6deea;
+  --acc:#0e9a5c;--accent:#0e9a5c;--warn:#8a5a00;--warnbg:#fdf1d0;
+}
+body{font-family:Barlow,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select{min-height:44px}
+input[type=checkbox]{min-height:0}
+input,select{font-size:16px}
+.hub-keep{margin-top:8px;background:transparent!important;color:var(--ink,var(--text))!important;border:1px solid var(--line)!important}
+.hub-fed{display:none!important}

@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en" data-tool="editor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FMM Editor">
+<meta name="theme-color" content="#0b1326">
+<meta name="format-detection" content="telephone=no">
+<title>FMM27 Save Editor (iOS)</title>
+<meta name="claude:search" content="A save editor for Football Manager Mobile .fms save files, built for iPhone and iPad. Load a save, edit players' ability, attributes, positions and personality, change club budgets, and see a suggested starting XI with roles and team instructions. Edited saves are exported as a zip.">
+<style>
+  :root { --bg:#0b1326; --panel:#14203a; --line:#22335a; --text:#e8eefc; --muted:#8fa3c8; --accent:#2f6fed; --good:#4cc265; --warn:#f0a43a; --bad:#e5534b; --rel:#16303a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding:14px 20px 10px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; position:sticky; top:0; background:var(--bg); z-index:5; }
+  h1 { margin:0; font-size:21px; }
+  header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  main { max-width:1200px; margin:0 auto; padding:16px; display:grid; gap:14px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h2 { margin:0 0 10px; font-size:17px; }
+  h3 { margin:16px 0 8px; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  label { display:block; font-size:13px; color:var(--muted); margin:8px 0 3px; }
+  input[type=text], input[type=number] { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:#0d1830; color:var(--text); font-size:16px; }
+  input[type=file] { width:100%; color:var(--muted); }
+  /* iOS: safe areas, 44pt touch targets, 16px fields so Safari doesn't zoom in on focus */
+  html { -webkit-text-size-adjust:100%; }
+  body { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); padding-bottom:env(safe-area-inset-bottom); -webkit-tap-highlight-color:transparent; }
+  header { padding-top:calc(14px + env(safe-area-inset-top)); }
+  button, .tab { min-height:44px; touch-action:manipulation; }
+  select, input, textarea { font-size:16px !important; }
+  .filebtn { display:block; text-align:center; padding:14px; border-radius:10px; background:var(--accent); color:#fff; font-weight:600; font-size:17px; cursor:pointer; }
+  .filebtn input { display:none; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:700px){ .row { grid-template-columns:1fr; } }
+  button { padding:10px 15px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:15px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.secondary { background:#24365e; }
+  .status { margin-top:8px; font-size:14px; white-space:pre-wrap; }
+  .ok { color:var(--good); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14px; }
+  .kv span:nth-child(odd){ color:var(--muted); }
+  .cand { margin-top:8px; font-size:14px; color:var(--muted); }
+  .cand label { display:flex; gap:8px; align-items:center; color:var(--text); margin:4px 0; }
+  .note { font-size:13px; color:var(--muted); }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tab { background:#1a2a4b; color:var(--muted); }
+  .tab.active { background:var(--accent); color:#fff; }
+  .hidden { display:none !important; }
+  .xi { display:grid; gap:8px; }
+  .xirow { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
+  .xip { background:#0d1830; border:1px solid var(--line); border-radius:10px; padding:6px 10px; min-width:120px; text-align:center; cursor:pointer; }
+  .xip b { display:block; font-size:14px; }
+  .xip span { font-size:12px; color:var(--muted); }
+  .xip em { font-style:normal; font-size:11px; color:var(--accent); display:block; }
+  table.sq { width:100%; border-collapse:collapse; font-size:14px; }
+  table.sq th, table.sq td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  table.sq th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
+  table.sq td.n { text-align:right; }
+  table.sq tr { cursor:pointer; } table.sq tr:hover td { background:#1a2a4b; }
+  ul.tips { margin:4px 0; padding-left:20px; } ul.tips li { margin:3px 0; }
+  .players { display:grid; grid-template-columns: 320px 1fr; gap:14px; align-items:start; }
+  @media (max-width:900px){ .players { grid-template-columns:1fr; } }
+  .list { max-height:640px; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  .item { padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
+  .item:hover { background:#1a2a4b; }
+  .item.sel { background:#213a6b; }
+  .item small { color:var(--muted); }
+  .badge { font-size:12px; padding:2px 7px; border-radius:10px; background:#24365e; color:var(--muted); white-space:nowrap; }
+  .badge.edited { background:#2d5a33; color:#c9f2cf; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; }
+  .card { background:#101b33; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .card h3 { margin-top:2px; }
+  .attr { display:grid; grid-template-columns:1fr 84px; align-items:center; gap:8px; padding:3px 0; border-bottom:1px solid #1b2a4a; }
+  .attr:last-child { border-bottom:0; }
+  .attr span { font-size:15px; }
+  .attr input { padding:6px 8px; text-align:center; font-size:16px; }
+  .attr.rel { background:var(--rel); margin:0 -6px; padding:3px 6px; grid-template-columns:1fr 58px 84px; }
+  .attr input.cal { font-size:14px; padding:6px 4px; border-style:dashed; }
+  .attr.cald small { color:var(--good); }
+  .attr small { color:var(--muted); font-size:12px; display:block; }
+  .pitch { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+  .slot { background:#0d1830; border:1px solid var(--line); border-radius:8px; padding:4px; text-align:center; }
+  .slot span { display:block; font-size:11px; color:var(--muted); }
+  .slot input { text-align:center; padding:5px; font-size:15px; }
+  .warnbox { border:1px solid #6b4a17; background:#2a2010; color:#f3d5a2; border-radius:8px; padding:9px 12px; font-size:13px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+  .big { display:flex; gap:8px; }
+  .big div { background:#101b33; border:1px solid var(--line); border-radius:10px; padding:6px 14px; text-align:center; }
+  .big b { display:block; font-size:22px; }
+  .big span { font-size:12px; color:var(--muted); }
+  code { color:#b9c9ea; }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>FMM27 Save Editor</h1>
+    <p>Football Manager 2027 Mobile <code>.fms</code> saves · runs on your device, nothing is uploaded</p>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="load">Load</button>
+    <button class="tab" data-tab="sq">Squad</button>
+    <button class="tab" data-tab="sg">Signings</button>
+    <button class="tab" data-tab="ply">Players</button>
+    <button class="tab" data-tab="fin">Finances</button>
+    <button class="tab" data-tab="save">Save</button>
+  </div>
+</header>
+<main>
+
+<section data-pane="load">
+  <h2>Load save</h2>
+  <label class="filebtn">Choose save file (.fms)<input type="file" id="file"></label>
+  <p class="note">Tap the button, then Browse and find your <b>.fms</b> save in the Files app. Your save is read on this device and isn't uploaded anywhere.</p>
+  <div class="status" id="loadStatus"></div>
+  <div class="kv" id="info" style="margin-top:10px"></div>
+</section>
+
+<section data-pane="sq" class="hidden">
+  <h2>Squad &amp; suggestions</h2>
+  <div class="status" id="sqStatus">Load a save first.</div>
+  <div id="sqBody"></div>
+</section>
+
+<section data-pane="sg" class="hidden">
+  <h2>Signings</h2>
+  <div id="sgBody"><p class="status">Load a save first.</p></div>
+</section>
+
+<section data-pane="ply" class="hidden">
+  <h2>Players</h2>
+  <div class="status" id="plyStatus">Load a save first.</div>
+  <div class="players" style="margin-top:10px">
+    <div>
+      <input type="text" id="search" placeholder="Search by name…">
+      <div class="note" id="count" style="margin:6px 0"></div>
+      <div class="list" id="list"></div>
+    </div>
+    <div id="editor"><p class="note">Search for a player and pick him.</p></div>
+  </div>
+</section>
+
+<section data-pane="fin" class="hidden">
+  <h2>Club finances</h2>
+  <p class="note">Type the figures exactly as your Club Finances screen shows them in this save.</p>
+  <div class="row">
+    <div><label for="shownTransfer">Transfer Budget shown (e.g. 51,834,000)</label><input type="text" id="shownTransfer" inputmode="decimal" placeholder="51,834,000"></div>
+    <div><label for="shownWage">Wage Budget shown, per week (e.g. 5.41M)</label><input type="text" id="shownWage" inputmode="decimal" placeholder="5.41M"></div>
+  </div>
+  <div class="actions"><button id="findBtn" disabled>Find in save</button></div>
+  <div class="status" id="findStatus"></div>
+  <div class="cand" id="tCands"></div>
+  <div class="cand" id="wCands"></div>
+  <div class="row" style="margin-top:6px">
+    <div><label for="newTransfer">New Transfer Budget (£)</label><input type="text" id="newTransfer" inputmode="numeric" placeholder="e.g. 500,000,000 or 500M"></div>
+    <div><label for="newWage">New Wage Budget per week (£)</label><input type="text" id="newWage" inputmode="numeric" placeholder="e.g. 8,000,000 or 8M"></div>
+  </div>
+  <p class="note">Leave a box empty to keep that value. Capped at £2,000,000,000.</p>
+  <div class="actions"><button id="finQueueBtn" disabled>Queue finance changes</button></div>
+  <div class="status" id="finStatus"></div>
+</section>
+
+<section data-pane="save" class="hidden">
+  <h2>Save edited file</h2>
+  <div id="pending" class="note">No changes queued.</div>
+  <div class="actions">
+    <button id="downloadBtn" disabled>Save edited file (.zip)</button>
+    <button id="resetBtn" class="secondary" disabled>Discard all changes</button>
+  </div>
+  <div class="status" id="saveStatus"></div>
+  <h3>Before loading it in-game</h3>
+  <p class="note">1. Keep your original save. 2. Load the edited one and check the edited players and Club Finances. 3. Continue a few days and check the changes hold.</p>
+</section>
+
+</main>
+<script>
+(() => {
+  const MAX_MONEY = 2000000000;
+  const R = { POS: 42, LFOOT: 57, RFOOT: 58, CA: 59, PA: 61, HEIGHT: 74 };
+  const SLOTS = ['GK','SW','DL','DC','DR','DM','ML','MC','MR','AML','AMC','AMR','ST','WBL','WBR'];
+  const PITCH = [[null,'ST',null],['AML','AMC','AMR'],['ML','MC','MR'],['WBL','DM','WBR'],['DL','DC','DR'],[null,'GK',null]];
+  // Player-record offsets. "rel" = stored as a signed weighting; the game turns it into the 1–20 you see using CA.
+  const GROUPS = [
+    { title: 'Technical', attrs: [
+      { n: 'Heading', o: 13 }, { n: 'Jumping', o: 14 },
+      { n: 'Crossing', o: 8, rel: 1, k: 1.3367 }, { n: 'Dribbling', o: 9, rel: 1, k: 1.33191 }, { n: 'Passing', o: 15, rel: 1, k: 1.42406 },
+      { n: 'Shooting', o: 11, rel: 1, k: 1.49826 }, { n: 'Long shots', o: 12, rel: 1, k: 1.49826 }, { n: 'Tackling', o: 10, rel: 1, k: 1.21809 },
+      { n: 'Technique', o: 21 } ] },
+    { title: 'Mental', attrs: [
+      { n: 'Creativity', o: 30, rel: 1, k: 0.95854 }, { n: 'Decisions', o: 16, rel: 1, k: 1.75584 }, { n: 'Movement', o: 31, rel: 1, k: 1.23886 }, { n: 'Positioning', o: 32, rel: 1, k: 1.12294 },
+      { n: 'Aggression', o: 23 }, { n: 'Leadership', o: 26 }, { n: 'Unselfishness', o: 17 }, { n: 'Work rate', o: 33 } ] },
+    { title: 'Physical', attrs: [ { n: 'Pace', o: 18 }, { n: 'Stamina', o: 20 }, { n: 'Strength', o: 19 }, { n: 'Agility', o: 37 } ] },
+    { title: 'Hidden', attrs: [
+      { n: 'Consistency', o: 22 }, { n: 'Big matches', o: 24 }, { n: 'Injury proneness', o: 25 }, { n: 'Versatility', o: 27 },
+      { n: 'Flair', o: 34 }, { n: 'Set pieces', o: 28 }, { n: 'Penalties', o: 29 } ] },
+    { title: 'Goalkeeper', attrs: [
+      { n: 'Aerial reach', o: 38, rel: 1, gk: 'ar' }, { n: 'Handling', o: 35, rel: 1, k: 2.095, gk: 'low1' }, { n: 'Kicking', o: 36, rel: 1, gk: 'kt' },
+      { n: 'Reflexes', o: 39, rel: 1, k: 1.82, gk: 'low1' }, { n: 'Communication', o: 40, rel: 1, k: 0.157, rough: 1, gk: 'low3' }, { n: 'Throwing', o: 41, rel: 1, gk: 'kt' } ] }
+  ];
+  // CA-dependent attributes: shown value ≈ floor(base(CA) + 0.10319 × weighting + k).
+  // Fitted on 170 players plus two checked against an external editor: ~93% within ±1, about half exact.
+  const relBase = ca => 7.41567 + 0.005 * ca + 0.17828 * ca * ca / 1000; // +0.3 calibrated to MSE base values
+  const REL_SLOPE = 0.10319;
+  const relEstimate = (ca, w, k) => Math.max(1, Math.min(20, Math.floor(relBase(ca) + REL_SLOPE * w + k)));
+  const relWeight = (ca, target, k) => Math.max(-127, Math.min(127, Math.round((target + 0.5 - relBase(ca) - k) / REL_SLOPE)));
+  // Goalkeeping slots, fitted on 10 players checked in an external editor. At -90 or lower the game shows a fixed floor value.
+  const clamp20 = v => Math.max(1, Math.min(20, v));
+  function attrEstimate(a, ca, w) {
+    if (!a.gk) return relEstimate(ca, w, a.k);
+    if (a.gk === 'kt') return clamp20(Math.floor(0.0667 * ca + 3 + 0.1 * w));
+    if (w <= -90) return a.gk === 'low1' ? 1 : 3;
+    if (a.gk === 'ar') return clamp20(Math.floor(2.3 + 0.06 * ca + 0.05 * w));
+    return relEstimate(ca, w, a.k);
+  }
+  function attrWeight(a, ca, t) {
+    const c = v => Math.max(-127, Math.min(127, Math.round(v)));
+    if (!a.gk) return relWeight(ca, t, a.k);
+    if (a.gk === 'kt') return c((t + 0.5 - 0.0667 * ca - 3) / 0.1);
+    if (a.gk === 'ar') return c((t + 0.5 - 2.3 - 0.06 * ca) / 0.05);
+    return Math.max(-89, relWeight(ca, t, a.k));
+  }
+  const ATTR_BY_NAME = Object.fromEntries(GROUPS.flatMap(g => g.attrs).map(a => [a.n, a]));
+  const PERS = ['Adaptability','Ambition','Determination','Loyalty','Pressure','Professionalism','Sportsmanship','Temperament'];
+
+  let orig = null, work = null, wdv = null, dv = null, fileName = 'fmm_save_auto.fms';
+  let players = [];   // {name, full, off, pers, dob}
+  let selected = null;
+  const pending = { fin: [], players: new Map() };
+  const $ = id => document.getElementById(id);
+  const fmt = n => '£' + Math.round(n).toLocaleString('en-GB');
+  const td = new TextDecoder('utf-8', { fatal: true });
+  const u32 = (u8, o) => (u8[o] | (u8[o+1] << 8) | (u8[o+2] << 16)) + u8[o+3] * 16777216;
+  const u16 = (u8, o) => u8[o] | (u8[o+1] << 8);
+  const s8 = v => v > 127 ? v - 256 : v;
+  // In-game date sits 28 bytes after the header's three name strings (club full name, short name, abbreviation).
+  function gameDate(u8) {
+    let p = 0;
+    for (let i = 0; i < 3; i++) { const n = u32(u8, p); if (n > 200) return { day: 0, year: 0 }; p += 4 + n; }
+    return { day: u16(u8, p + 28), year: u16(u8, p + 30) };
+  }
+
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  function showTab(t) {
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== t));
+    if (t === 'sg') renderSignings();
+  }
+
+  // ---------- load ----------
+  $('file').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    fileName = f.name || fileName;
+    setStatus('loadStatus', 'Reading ' + f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)…');
+    const r = new FileReader();
+    r.onload = () => {
+      orig = new Uint8Array(r.result); work = new Uint8Array(orig);
+      dv = new DataView(orig.buffer); wdv = new DataView(work.buffer);
+      pending.fin = []; pending.players.clear(); selected = null; players = [];
+      let club = '?';
+      try { const len = u32(orig, 0); if (len > 0 && len < 60) club = td.decode(orig.subarray(4, 4 + len)); } catch (_) {}
+      const { day, year } = gameDate(orig);
+      const dateStr = dateText(day, year);
+      $('info').innerHTML = `<span>Club</span><span>${esc(club)}</span><span>In-game date</span><span>${dateStr}</span><span>File size</span><span>${orig.length.toLocaleString('en-GB')} bytes</span>`;
+      $('findBtn').disabled = false; $('finQueueBtn').disabled = true;
+      ['tCands','wCands'].forEach(id => $(id).innerHTML = '');
+      ['findStatus','finStatus','saveStatus'].forEach(id => setStatus(id, ''));
+      setStatus('loadStatus', 'Loaded. Reading the player database…');
+      setTimeout(() => {
+        try {
+          const t0 = performance.now();
+          const table = findPlayerTable(orig);
+          if (!table) throw new Error('player table not found');
+          const nm = readNames(orig);
+          players = linkPeople(orig, table, nm);
+          try { buildSquad(); } catch (e) { setStatus('sqStatus', 'Squad could not be read: ' + e.message, 'warn'); }
+          const secs = ((performance.now() - t0) / 1000).toFixed(1);
+          setStatus('loadStatus', `Loaded: ${table.length.toLocaleString('en-GB')} players in the database, ${players.length.toLocaleString('en-GB')} with names (${secs}s).`, 'ok');
+          setStatus('plyStatus', `${players.length.toLocaleString('en-GB')} players. Type at least 2 letters to search.`, 'ok');
+        } catch (err) {
+          setStatus('loadStatus', 'Loaded, but players could not be read (' + err.message + '). Finances still work.', 'warn');
+          setStatus('plyStatus', 'Player database not readable in this save.', 'bad');
+          parent.postMessage({ hub: 1, t: 'team', players: [] }, '*');
+        }
+        renderList(); refreshPending();
+      }, 30);
+    };
+    r.onerror = () => setStatus('loadStatus', 'Could not read the file.', 'bad');
+    r.readAsArrayBuffer(f);
+  });
+
+  function dateText(day, year) {
+    if (!(year > 1900 && year < 2200 && day < 366)) return '?';
+    return new Date(Date.UTC(year, 0, 1) + day * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  // Player table: running counter 0,1,2,… usually 82 bytes apart.
+  function findPlayerTable(u8) {
+    const n = u8.length - 400;
+    let start = -1;
+    for (let o = 0; o < n; o++) {
+      if (u8[o] | u8[o+1] | u8[o+2] | u8[o+3]) continue;
+      if (u32(u8, o + 82) !== 1 || u32(u8, o + 164) !== 2 || u32(u8, o + 246) !== 3) continue;
+      const ok = [0, 82, 164, 246].every(k => { const g = u8[o+k+R.POS], l = u8[o+k+R.LFOOT], r = u8[o+k+R.RFOOT]; return g >= 1 && g <= 20 && l >= 1 && l <= 20 && r >= 1 && r <= 20; });
+      if (ok) { start = o; break; }
+    }
+    if (start < 0) return null;
+    const recs = [start];
+    let p = start;
+    for (;;) {
+      const c = u32(u8, p);
+      let next = -1;
+      for (let k = 82; k < 400 && p + k + 4 < u8.length; k++) if (u32(u8, p + k) === c + 1) { next = p + k; break; }
+      if (next < 0) break;
+      recs.push(next); p = next;
+    }
+    return recs;
+  }
+
+  // Names: one big string list near the start, plus three id tables (surnames, first names, common names).
+  function readNames(u8) {
+    let listStart = -1, count = 0;
+    for (let o = 0; o < Math.min(u8.length, 4000000); o++) {
+      const c = u32(u8, o);
+      if (c < 5000 || c > 500000) continue;
+      let p = o + 4, okN = 0;
+      for (; okN < 40; okN++) { const n = u32(u8, p); if (n < 1 || n > 60) break; const ch = u8[p + 4]; if (ch < 32) break; p += 4 + n; }
+      if (okN === 40) { listStart = o + 4; count = c; break; }
+    }
+    if (listStart < 0) throw new Error('name list not found');
+    const names = new Array(count);
+    let p = listStart;
+    for (let i = 0; i < count; i++) { const n = u32(u8, p); names[i] = safeDecode(u8.subarray(p + 4, p + 4 + n)); p += 4 + n; }
+    const tables = [];
+    const lim = u8.length - 64;
+    let o = p;
+    while (o < lim) {
+      const a = u32(u8, o + 4);
+      if (u32(u8, o + 20) === a + 1 && u32(u8, o + 36) === a + 2 && u32(u8, o) < count && u32(u8, o + 16) < count && u32(u8, o + 32) < count && a < 300000) {
+        let k = o; while (k >= 16 && u32(u8, k - 12) === u32(u8, k + 4) - 1 && u32(u8, k - 16) < count) k -= 16;
+        let e = o; while (e + 36 < u8.length && u32(u8, e + 20) === u32(u8, e + 4) + 1 && u32(u8, e + 16) < count) e += 16;
+        const len = (e - k) / 16 + 1;
+        if (len > 1000 && u32(u8, k + 4) === 0) tables.push({ off: k, len });
+        o = e + 16;
+        if (tables.length === 3) break;
+      } else o++;
+    }
+    if (tables.length < 2) throw new Error('name tables not found');
+    const look = (t, i) => (t && i < t.len) ? names[u32(u8, t.off + i * 16)] : null;
+    return { sur: i => look(tables[0], i), first: i => look(tables[1], i), common: i => look(tables[2], i), nSur: tables[0].len, nFirst: tables[1].len, nCommon: tables[2] ? tables[2].len : 0 };
+  }
+  function safeDecode(b) { try { return td.decode(b); } catch (_) { return new TextDecoder().decode(b); } }
+
+  // Person records: … [first][surname][common or FFFFFFFF][birth day u16][birth year u16] … [8 personality][player counter]
+  function linkPeople(u8, table, nm) {
+    const nPl = table.length;
+    const end = Math.min(table[0], u8.length);
+    const byCounter = new Map();
+    let run = 0;
+    for (let o = 0; o < end - 12; o++) {
+      const v = u8[o];
+      if (v >= 1 && v <= 20) run++; else { run = 0; continue; }
+      if (run < 8) continue;
+      const P = o - 7, cnt = u32(u8, o + 1);
+      if (cnt >= nPl || byCounter.has(cnt)) continue;
+      for (let k = P - 8; k > P - 124 && k > 12; k--) {
+        const day = u16(u8, k), yr = u16(u8, k + 2);
+        if (day > 365 || yr < 1940 || yr > 2035) continue;
+        const f = u32(u8, k - 12), l = u32(u8, k - 8), c = u32(u8, k - 4);
+        if (f < nm.nFirst && l < nm.nSur && (c === 0xFFFFFFFF || c < nm.nCommon)) {
+          const full = [nm.first(f), nm.sur(l)].filter(Boolean).join(' ');
+          const common = c === 0xFFFFFFFF ? null : nm.common(c);
+          byCounter.set(cnt, { full, name: common || full, pers: P, dob: k });
+          break;
+        }
+      }
+    }
+    const out = [];
+    for (const [cnt, p] of byCounter) out.push({ ...p, off: table[cnt], key: (p.full + ' ' + p.name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() });
+    out.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  }
+
+  // ---------- squad ----------
+  // Your club's players come from the game's recently viewed list (names + club), matched to the database by name.
+  function headerNames(u8) {
+    const out = []; let p = 0;
+    for (let i = 0; i < 3; i++) { const n = u32(u8, p); if (n > 200) break; out.push(safeDecode(u8.subarray(p + 4, p + 4 + n))); p += 4 + n; }
+    return out;
+  }
+  function readCacheClubs(u8) {
+    const out = new Map();
+    const readStr = o => { const n = u32(u8, o); if (n > 80) throw 0; return [td.decode(u8.subarray(o + 4, o + 4 + n)), o + 4 + n]; };
+    for (let o = Math.floor(u8.length * 0.55); o < u8.length - 400; o++) {
+      const L = u8[o];
+      if (L < 4 || L > 60 || u8[o+1] || u8[o+2] || u8[o+3]) continue;
+      const c = u8[o+4];
+      if (!((c >= 65 && c <= 90) || c >= 0xC3)) continue;
+      let st = [], q = o;
+      try { for (let i = 0; i < 8; i++) { const r = readStr(q); st.push(r[0]); q = r[1]; } } catch (_) { continue; }
+      if (!st[0] || !st[2] || !st[5] || !st[7] || st[3] !== '' || st[0].length < 4) continue;
+      out.set(st[0], st[5]);
+      cacheLoans.set(st[0], { club: st[5], loan: st[6] || '' });
+      o = q + 190;
+    }
+    return out;
+  }
+  let myIds = new Set();
+  let squad = [], myClub = null, cacheLoans = new Map(), cacheMemo = null, loanIn = [], loanOut = [], loanKey = '';
+  const loanId = p => `${p.full}|${u16(orig, p.dob)}|${u16(orig, p.dob + 2)}`;
+  function loadOverrides() { try { return JSON.parse(localStorage.getItem(loanKey) || '{}'); } catch (_) { return {}; } }
+  function saveOverrides(o) { try { localStorage.setItem(loanKey, JSON.stringify(o)); } catch (_) {} }
+  function setLoan(p, status) { const o = loadOverrides(); o[loanId(p)] = status; saveOverrides(o); buildSquad(); }
+  const ST = { pace: 18, sta: 20, str: 19, head: 13, jump: 14, wr: 33, tec: 21, agi: 37 };
+  function makeEntry(p, team) {
+    const { day: gD, year: gY } = gameDate(orig);
+    const o = p.off, b = k => work[o + k];
+    const pos = SLOTS.map((sname, i) => ({ s: sname, v: b(R.POS + i) }));
+    let age = gY - u16(orig, p.dob + 2); if (gD < u16(orig, p.dob)) age--;
+    return { p, name: p.name, age, team, ca: u16(work, o + R.CA), pa: u16(work, o + R.PA), pos,
+      best: pos.filter(x => x.v >= 18 && x.s !== 'SW').map(x => x.s),
+      pace: b(ST.pace), sta: b(ST.sta), str: b(ST.str), head: b(ST.head), jump: b(ST.jump), wr: b(ST.wr), tec: b(ST.tec), agi: b(ST.agi), flair: b(34), aggr: b(23), bm: b(24), pres: work[p.pers + 4], temp: work[p.pers + 7], det: work[p.pers + 2], prof: work[p.pers + 5], cons: b(22) };
+  }
+  function buildSquad() {
+    const hn = headerNames(orig);
+    const words = (hn[0] || '').split(' ');
+    const variants = new Set(hn.filter(Boolean).map(x => x.toLowerCase()));
+    if (hn[1]) { const w = hn[1].split(' '); if (w.length > 1) variants.add((w[0][0] + '. ' + w.slice(1).join(' ')).toLowerCase()); }
+    // Each person record holds a club id 10 bytes before the personality block.
+    // Work out which id is yours from the recently viewed list (names + club), then take every player with that id.
+    const clubOf = p => u32(orig, p.pers - 10);
+    if (!cacheMemo || cacheMemo.src !== orig) { cacheLoans = new Map(); cacheMemo = { src: orig, clubs: readCacheClubs(orig) }; }
+    const clubs = cacheMemo.clubs;
+    const byName = new Map(); players.forEach(p => byName.set(p.name, byName.has(p.name) ? null : p));
+    const votes = new Map();
+    for (const [name, club] of clubs) {
+      if (!variants.has(club.toLowerCase())) continue;
+      const p = byName.get(name); if (!p) continue;
+      const id = clubOf(p); votes.set(id, (votes.get(id) || 0) + 1);
+    }
+    // The club can have more than one id: the first team, plus a reserve/youth side the game also shows under your club's name.
+    const ranked = [...votes].sort((a, b) => b[1] - a[1]);
+    myClub = ranked.length ? ranked[0][0] : null;
+    if (myClub === null) { // Nothing recently viewed: use the managed club id that follows the header names.
+      let q = 0; for (let i = 0; i < 3; i++) q += 4 + u32(orig, q);
+      const id = u32(orig, q); if (players.filter(p => clubOf(p) === id).length >= 11) myClub = id;
+    }
+    const reserveIds = new Set(ranked.slice(1).filter(([, n]) => n >= 2).map(([id]) => id));
+    myIds = new Set([myClub, ...reserveIds]);
+    const { day: gD, year: gY } = gameDate(orig);
+    // Loans: the club field above is the club that holds the contract, so a player you've loaned out still shows as yours
+    // and one on loan to you shows under his parent club. The game also keeps "Parent club / Loan club" for players you've
+    // recently opened, which gives the loans automatically; anything else can be set by hand in the Loans card.
+    loanKey = 'fmmLoans:' + (hn[0] || '');
+    const ov = loadOverrides();
+    const isMine = c => !!c && variants.has(c.toLowerCase());
+    const status = new Map();
+    if (myClub != null) {
+      for (const p of players) {
+        const c = clubOf(p), info = cacheLoans.get(p.name);
+        if (c === myClub || reserveIds.has(c)) status.set(p, info && info.loan && !isMine(info.loan) ? 'out' : 'home');
+        else if (info && isMine(info.loan)) status.set(p, 'in');
+      }
+      for (const p of players) { const o = ov[loanId(p)]; if (o) { if (o === 'none') status.delete(p); else status.set(p, o); } }
+    }
+    squad = []; loanIn = []; loanOut = [];
+    for (const [p, st] of status) {
+      if (st === 'out') { loanOut.push(p); continue; }
+      if (st === 'in') loanIn.push(p);
+      squad.push(makeEntry(p, st === 'in' ? 'On loan' : clubOf(p) === myClub ? 'First team' : 'Reserves'));
+    }
+    squad.sort((a, b) => b.ca - a.ca);
+    setStatus('sqStatus', squad.length ? `${squad.length} players at ${hn[1] || hn[0]}: ${squad.filter(x => x.team === 'First team').length} first team, ${squad.filter(x => x.team === 'Reserves').length} reserves/youth, ${loanIn.length} on loan in. ${loanOut.length} loaned out (left out).` : 'Couldn\'t work out your club. Open a few of your players\' profiles in the game, save, then reload here.', squad.length ? 'ok' : 'warn');
+    renderSquad();
+    sendSquad();
+  }
+  // Hands the squad to the hub's Squad tab, in Mobile's own 17 attributes.
+  const SIDED = [['D', { DL: 'L', DR: 'R', DC: 'C' }], ['WB', { WBL: 'L', WBR: 'R' }], ['DM', { DM: 'C' }], ['M', { ML: 'L', MR: 'R', MC: 'C' }], ['AM', { AML: 'L', AMR: 'R', AMC: 'C' }]];
+  function posText(e) {
+    let top = e.best; if (!top.length) { const m = Math.max(...e.pos.map(x => x.v)); top = e.pos.filter(x => x.v === m && x.s !== 'SW').map(x => x.s); }
+    if (top.includes('GK')) return 'GK';
+    const out = [];
+    for (const [cat, sl] of SIDED) {
+      const sides = ['R', 'L', 'C'].filter(s => top.some(x => sl[x] === s)).join(''); if (!sides) continue;
+      const last = out[out.length - 1];
+      if (last && last.sides === sides) last.cat += '/' + cat; else out.push({ cat, sides });
+    }
+    return [...out.map(x => x.cat + ' ' + x.sides), ...(top.includes('ST') ? ['ST'] : [])].join(', ');
+  }
+  function sendSquad() {
+    if (parent === window) return;
+    const hn = headerNames(orig), { day, year } = gameDate(orig);
+    const list = squad.map(s => {
+      const e = makeEntry(s.p, s.team), o = s.p.off, position = posText(e), gk = position === 'GK', a = {};
+      const val = n => { const d = ATTR_BY_NAME[n]; return d.rel ? currentValue(d, o, e.ca).v : work[o + d.o]; };
+      const put = (k, v) => { if (v >= 1 && v <= 20) a[k] = Math.floor(v); };
+      ['Technique', 'Aggression', 'Creativity', 'Decisions', 'Leadership', 'Positioning', 'Pace', 'Stamina', 'Strength'].forEach(k => put(k, val(k)));
+      put('Teamwork', (val('Unselfishness') + val('Work rate')) / 2);
+      if (gk) { put('Aerial', val('Aerial reach')); ['Agility', 'Communication', 'Handling', 'Kicking', 'Reflexes', 'Throwing'].forEach(k => put(k, val(k))); }
+      else { put('Aerial', (val('Heading') + val('Jumping')) / 2); ['Crossing', 'Dribbling', 'Passing', 'Shooting', 'Tackling', 'Movement'].forEach(k => put(k, val(k))); }
+      return { name: e.name, position, gk, age: e.age, ca: e.ca, pa: e.pa, team: e.team, a };
+    });
+    parent.postMessage({ hub: 1, t: 'team', club: hn[0] || '', code: hn[2] || '', date: dateText(day, year), players: list }, '*');
+  }
+  const D4 = ['DL', 'DC', 'DC', 'DR'], D3 = ['DC', 'DC', 'DC'], D5 = ['WBL', 'DC', 'DC', 'DC', 'WBR'];
+  const FORMS = {
+    '4-4-2': [['ST', 'ST'], ['ML', 'MC', 'MC', 'MR'], D4],
+    '4-4-1-1': [['ST'], ['AMC'], ['ML', 'MC', 'MC', 'MR'], D4],
+    '4-4-2 Diamond': [['ST', 'ST'], ['AMC'], ['MC', 'MC'], ['DM'], D4],
+    '4-1-4-1': [['ST'], ['ML', 'MC', 'MC', 'MR'], ['DM'], D4],
+    '4-5-1': [['ST'], ['ML', 'MC', 'MC', 'MC', 'MR'], D4],
+    '4-3-3': [['AML', 'ST', 'AMR'], ['MC', 'MC', 'MC'], D4],
+    '4-3-3 DM': [['AML', 'ST', 'AMR'], ['MC', 'MC'], ['DM'], D4],
+    '4-2-3-1': [['ST'], ['AML', 'AMC', 'AMR'], ['DM', 'DM'], D4],
+    '4-3-2-1': [['ST'], ['AMC', 'AMC'], ['MC', 'MC', 'MC'], D4],
+    '4-3-1-2': [['ST', 'ST'], ['AMC'], ['MC', 'MC', 'MC'], D4],
+    '4-2-2-2': [['ST', 'ST'], ['AML', 'AMR'], ['DM', 'DM'], D4],
+    '4-2-4': [['AML', 'ST', 'ST', 'AMR'], ['MC', 'MC'], D4],
+    '3-5-2': [['ST', 'ST'], ['WBL', 'MC', 'MC', 'MC', 'WBR'], D3],
+    '3-4-3': [['AML', 'ST', 'AMR'], ['WBL', 'MC', 'MC', 'WBR'], D3],
+    '3-4-1-2': [['ST', 'ST'], ['AMC'], ['WBL', 'MC', 'MC', 'WBR'], D3],
+    '3-4-2-1': [['ST'], ['AMC', 'AMC'], ['WBL', 'MC', 'MC', 'WBR'], D3],
+    '5-3-2': [['ST', 'ST'], ['MC', 'MC', 'MC'], D5],
+    '5-4-1': [['ST'], ['ML', 'MC', 'MC', 'MR'], D5],
+    '5-2-3': [['AML', 'ST', 'AMR'], ['MC', 'MC'], D5],
+    '5-2-1-2': [['ST', 'ST'], ['AMC'], ['MC', 'MC'], D5]
+  };
+  Object.values(FORMS).forEach(f => f.push(['GK']));
+  let formation = '4-2-3-1', xiMode = 'best', youthPri = 'Medium', matchType = 'auto';
+  // Big-match factor: hidden Big Matches attribute (70%) plus the Pressure personality trait (30%), both 1-20.
+  // In big-match mode each point above 10 is worth 1.5 CA when picking the XI, so a 16 is worth about +9 CA and a 6 about -6.
+  // League match types. w: weights over hidden/personality values (all 1-20); k: CA per point above 10 when picking the XI.
+  // bm Big Matches, pres Pressure, cons Consistency, temp Temperament, det Determination, prof Professionalism.
+  const MATCH_TYPES = [
+    { id: 'routine', n: 'Routine league game', w: { cons: 1 }, k: 0.4, d: 'Consistency wins the games you should win: no off days against weaker sides.' },
+    { id: 'derby', n: 'Derby', w: { bm: 0.4, pres: 0.3, temp: 0.3 }, k: 1.5, d: 'Nerve plus a cool head: Big Matches, Pressure and Temperament, so you keep eleven on the pitch.' },
+    { id: 'top', n: 'Top-of-table clash', w: { bm: 0.6, pres: 0.4 }, k: 1.5, d: 'Head-to-head with a title rival: Big Matches and Pressure.' },
+    { id: 'runin', n: 'Title run-in', w: { cons: 0.4, pres: 0.35, bm: 0.25 }, k: 1.2, d: 'Last weeks of the season: Consistency first, then nerve. No risks.' },
+    { id: 'mustwin', n: 'Must-win (chasing)', w: { det: 0.35, bm: 0.35, pres: 0.3 }, k: 1.2, d: 'You need the points: Determination and Big Matches, and the plan pushes forward.' },
+    { id: 'dead', n: 'Dead rubber', w: {}, k: 0, d: 'Nothing riding on it: youngsters get a boost in the Best XI.' },
+    { id: 'off', n: 'Off', w: {}, k: 0, d: 'Ability and position only.' }];
+  let curMT = MATCH_TYPES[0];
+  // How the XI is picked. 'mfpos' (default): match factor and position proficiency lead, ability breaks ties.
+  // 'ability': ability x position, with the match factor as a smaller tilt. 'abilityonly': ignores the match factor.
+  let selMode = 'mfpos';
+  // 'abilitymf': ability and match factor on an equal footing (about 20 CA, the spread of a squad's first XI, = 6 MF points, the usual MF spread).
+  const SEL_MODES = [['mfpos', 'Match factor + position (ability as tie-break)'], ['abilitymf', 'Ability + match factor + position (equal weight)'], ['ability', 'Ability + position (MF as a small tilt)'], ['abilityonly', 'Ability + position only']];
+  // Position proficiency (1-20) to fit: 20 natural, 18 accomplished, 15 competent, 12 or below makeshift.
+  const fitCurve = r => r >= 20 ? 1 : r >= 19 ? 0.97 : r >= 18 ? 0.93 : r >= 17 ? 0.85 : r >= 16 ? 0.78 : r >= 15 ? 0.7 : r >= 14 ? 0.6 : r >= 13 ? 0.5 : 0.3;
+  // In 'mfpos': 60 x fit + 3 per MF point + 0.4 per CA point. So 20 vs 15 proficiency = 18, one MF point = 3, ten CA = 4.
+  const bigScore = pl => { const w = curMT.w, ks = Object.keys(w); if (!ks.length) return 10; let t = 0, n = 0; for (const k of ks) { t += w[k] * pl[k]; n += w[k]; } return t / n; };
+  // Auto: rivals (2+ stars, or away at a 1-star rival) = Derby; a stronger or close named opponent = Top-of-table clash; otherwise Routine.
+  function resolveMatchType(rival, oppResolved) {
+    if (matchType !== 'auto') return MATCH_TYPES.find(m => m.id === matchType);
+    if (rival && (rival.t >= 2 || venue === 'away')) return MATCH_TYPES.find(m => m.id === 'derby');
+    if (oppClub != null && (oppResolved === 'stronger' || oppResolved === 'even')) return MATCH_TYPES.find(m => m.id === 'top');
+    return MATCH_TYPES.find(m => m.id === 'routine');
+  }
+  function applyMatchType(T, mode) {
+    const notes = [];
+    const set = (name, val, why) => { const t = T.find(x => x.name === name); if (t && t.val !== val) { t.why = `${curMT.n}: ${why} (was ${t.val}).`; t.val = val; notes.push(`${name} → ${val}: ${why}`); } };
+    const get = name => (T.find(x => x.name === name) || {}).val;
+    if (curMT.id === 'mustwin' && mode !== 'stronger') {
+      if (get('Team Mentality') !== 'Attacking') set('Team Mentality', 'Attacking', 'you need the win');
+      set('Tempo', 'Fast', 'more attacks, more chances'); set('Time Wasting', 'No', 'every minute counts');
+    }
+    if (curMT.id === 'runin') {
+      if (mode !== 'weaker' && get('Team Mentality') === 'Attacking') set('Team Mentality', 'Balanced', 'don\'t gamble away points now');
+      if (get('Tackling') === 'Committed') set('Tackling', 'Normal', 'avoid suspensions for the last games');
+      set('Time Wasting', 'Yes', 'see out leads');
+    }
+    if (curMT.id === 'top' && get('Tackling') === 'Committed') set('Tackling', 'Normal', 'a red card decides these games');
+    return { T, notes };
+  }
+  // Youth = aged 21 or under. Their bonus grows with room to develop (PA minus CA), scaled by the chosen priority.
+  const YOUTH_AGE = 21, YOUTH_W = { Off: 0, Low: 0.5, Medium: 1, High: 2 };
+  const isYouth = pl => pl.age <= YOUTH_AGE;
+  const youthBonus = pl => isYouth(pl) ? 8 + Math.max(0, pl.pa - pl.ca) * 0.4 : 0;
+  const lockKey = () => xiMode === 'rotation' ? formation + '|rot' : formation;
+  const locks = {};  // formation -> { slotIndex: player record offset }
+  const slotRating = (pl, s) => pl.pos[SLOTS.indexOf(s)].v;
+  // 18-20 counts as natural (no penalty); lower ratings cost progressively more.
+  const posFactor = r => r >= 18 ? 1 : r >= 15 ? 0.92 : r >= 13 ? 0.85 : 0.7;
+  function pickXI(form, opt = {}) {
+    const slots = FORMS[form].flat().map((s, i) => ({ s, i }));
+    const lk = locks[opt.key || form] || {};
+    const ex = opt.exclude || new Set(), yw = opt.youth || 0, pool = opt.pool || squad;
+    const mu = opt.mu || [];
+    const base0 = opt.sel === 'mfpos' || opt.sel === 'abilitymf'
+      ? (pl, r) => 60 * fitCurve(r) + 3 * bigScore(pl) + (opt.sel === 'abilitymf' ? 1 : 0.4) * pl.ca + yw * youthBonus(pl) * 0.4
+      : (pl, r) => pl.ca * posFactor(r) + yw * youthBonus(pl) + (opt.big ? (bigScore(pl) - 10) * curMT.k : 0);
+    const scoreOf = (pl, r, s) => base0(pl, r) + (mu.length ? muBonus(mu, pl, s) : 0);
+    const out = {}, usedP = new Set();
+    for (const [i, off] of Object.entries(lk)) {
+      const pl = pool.find(x => x.p.off === off); if (!pl) continue;
+      const r = slotRating(pl, slots[i].s);
+      out[i] = { pl, sl: slots[i], r, score: scoreOf(pl, r, slots[i].s), locked: true }; usedP.add(pl);
+    }
+    for (const [i, pl] of Object.entries(opt.fixed || {})) {
+      if (out[i] || usedP.has(pl)) continue;
+      const r = slotRating(pl, slots[i].s);
+      out[i] = { pl, sl: slots[i], r, score: scoreOf(pl, r, slots[i].s), locked: true, fixed: true }; usedP.add(pl);
+    }
+    const pairs = [];
+    for (const pl of pool) if (!usedP.has(pl) && !ex.has(pl)) for (const sl of slots) {
+      if (out[sl.i]) continue;
+      const r = slotRating(pl, sl.s);
+      if (r < 10) continue;
+      pairs.push({ pl, sl, score: scoreOf(pl, r, sl.s), r });
+    }
+    pairs.sort((a, b) => b.score - a.score);
+    for (const x of pairs) { if (usedP.has(x.pl) || out[x.sl.i]) continue; usedP.add(x.pl); out[x.sl.i] = x; }
+    // Improve the greedy picks: bring a bench player into a slot, moving the man there to another slot if that helps.
+    const mk = (pl, sl) => { const r = slotRating(pl, sl.s); return r < 10 ? null : { pl, sl, r, score: scoreOf(pl, r, sl.s) }; };
+    const sc = i => out[i] ? out[i].score : 0;
+    for (let pass = 0, better = true; better && pass < 20; pass++) {
+      better = false;
+      const bench = pool.filter(pl => !ex.has(pl) && !Object.values(out).some(x => x.pl === pl));
+      for (const b of bench) for (const s of slots) {
+        if (out[s.i] && out[s.i].locked) continue;
+        const nb = mk(b, s); if (!nb) continue;
+        let bestGain = nb.score - sc(s.i), move = null;
+        const cur = out[s.i];
+        if (cur) for (const t of slots) {
+          if (t.i === s.i || (out[t.i] && out[t.i].locked)) continue;
+          const nc = mk(cur.pl, t); if (!nc) continue;
+          const g = nb.score + nc.score - sc(s.i) - sc(t.i);
+          if (g > bestGain) { bestGain = g; move = nc; }
+        }
+        if (bestGain > 0.01) { out[s.i] = nb; if (move) out[move.sl.i] = move; better = true; break; }
+      }
+    }
+    return { slots, out };
+  }
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const f1 = v => v.toFixed(1);
+  // Recommendations use the Team Instructions options from the Football Manager Mobile tactics screen.
+  function suggestTactics(xi, slots) {
+    const at = re => xi.filter(x => re.test(x.sl.s)).map(x => x.pl);
+    const att = at(/^(ST|AML|AMR|AMC)$/), mid = at(/^(DM|MC|ML|MR|AMC)$/), cbs = at(/^DC$/), sts = at(/^ST$/);
+    const wide = at(/^(AML|AMR|ML|MR|WBL|WBR)$/), fbs = at(/^(DL|DR|WBL|WBR)$/), outf = xi.filter(x => x.sl.s !== 'GK').map(x => x.pl);
+    const aCA = avg(outf.map(x => x.ca)), aTec = avg(outf.map(x => x.tec));
+    const atPace = avg(att.map(x => x.pace)), midSta = avg(mid.concat(att).map(x => x.sta)), midWr = avg(mid.concat(att).map(x => x.wr));
+    const cbPace = avg(cbs.map(x => x.pace)), stAir = avg(sts.map(x => (x.head + x.jump) / 2));
+    const attFlair = avg(att.map(x => x.flair)), defAggr = avg(at(/^(DC|DM)$/).map(x => x.aggr));
+    const side = re => avg(xi.filter(x => re.test(x.sl.s)).map(x => x.pl.ca));
+    const L = side(/^(DL|WBL|AML|ML)$/), Rt = side(/^(DR|WBR|AMR|MR)$/);
+    const T = [];
+    const add = (sec, name, val, why) => T.push({ sec, name, val, why });
+    // Shape
+    let ment, mw;
+    if (aCA >= 160 && aTec >= 14) { ment = 'Control'; mw = `XI averages CA ${f1(aCA)} with Technique ${f1(aTec)}: good enough to keep the ball. Drop to Balanced or Counter against stronger sides.`; }
+    else if (aCA >= 160) { ment = 'Attacking'; mw = `XI averages CA ${f1(aCA)}: you'll be the better side most weeks.`; }
+    else if (atPace >= 16) { ment = 'Counter'; mw = `Front line Pace ${f1(atPace)}: sit in and break quickly.`; }
+    else { ment = 'Balanced'; mw = `XI averages CA ${f1(aCA)}: no clear edge to lean on.`; }
+    add('Shape', 'Team Mentality', ment, mw);
+    const wideAttack = wide.filter(x => !fbs.includes(x));
+    if (!wide.length) add('Shape', 'Width', 'Narrow', 'No wide players in this formation.');
+    else if (wide.length >= 2 && avg(wide.map(x => x.pace)) >= 15) add('Shape', 'Width', 'Wide', `Wide players average Pace ${f1(avg(wide.map(x => x.pace)))}.`);
+    else add('Shape', 'Width', 'Balanced', `Wide players average Pace ${f1(avg(wide.map(x => x.pace)))}.`);
+    if (atPace >= 16 && midSta >= 15) add('Shape', 'Tempo', 'Fast', `Attack Pace ${f1(atPace)}, stamina ${f1(midSta)}.`);
+    else if (aTec >= 15 && atPace < 14) add('Shape', 'Tempo', 'Slow', `Technical (${f1(aTec)}) but not quick (${f1(atPace)}).`);
+    else add('Shape', 'Tempo', 'Normal', `Attack Pace ${f1(atPace)}, Technique ${f1(aTec)}.`);
+    add('Shape', 'Creative Freedom', attFlair >= 15 ? 'Expressive' : attFlair <= 10 ? 'Disciplined' : 'Balanced', `Attackers average Flair ${f1(attFlair)}.`);
+    // Defence
+    let line = 'Balanced';
+    if (cbs.length) { line = cbPace >= 15 ? 'High' : cbPace <= 11 ? 'Deep' : 'Balanced'; add('Defence', 'Defensive Line', line, `Centre-backs average Pace ${f1(cbPace)}.`); }
+    add('Defence', 'Closing Down', midSta >= 16 && midWr >= 14 ? 'All Over' : midSta >= 13 ? 'Own Half' : 'Sit Back', `Midfield and attack: Stamina ${f1(midSta)}, Work rate ${f1(midWr)}.`);
+    add('Defence', 'Tackling', defAggr >= 15 ? 'Committed' : defAggr <= 9 ? 'Cautious' : 'Normal', `CBs and DMs average Aggression ${f1(defAggr)}.`);
+    add('Defence', 'Offside Trap', line === 'High' ? 'Yes' : 'No', line === 'High' ? 'Goes with a high line.' : 'Only worth it with a high line.');
+    add('Defence', 'Time Wasting', 'No', 'Switch to Yes when you lead late on.');
+    // Attack
+    const fbMot = avg(fbs.map(x => (x.sta + x.wr) / 2));
+    let ft, fw;
+    if (sts.length && stAir >= 15 && wideAttack.length) { ft = 'Early Crosses'; fw = `Strikers' aerial average ${f1(stAir)}.`; }
+    else if (atPace >= 17) { ft = 'Through Balls'; fw = `Front line Pace ${f1(atPace)}: play them in behind.`; }
+    else if (avg(att.map(x => (x.flair + x.agi) / 2)) >= 15) { ft = 'Run at Defence'; fw = 'Attackers have high Flair and Agility.'; }
+    else if (fbs.length && fbMot >= 16) { ft = 'Look for Overlap'; fw = `Full-backs' Stamina and Work rate average ${f1(fbMot)}.`; }
+    else { ft = 'Work Into Box'; fw = 'No standout outlet, so be patient.'; }
+    add('Attack', 'Final Third', ft, fw + (sts.length && stAir < 12 ? ` Avoid Early Crosses: strikers' aerial average is only ${f1(stAir)}.` : ''));
+    let ps;
+    if (atPace >= 16 && ment !== 'Control') ps = ['Direct', `Front line Pace ${f1(atPace)}.`];
+    else if (aTec >= 15 || ment === 'Control') ps = ['Short', `Team Technique ${f1(aTec)}.`];
+    else if (stAir >= 15 && aTec < 12) ps = ['Long', `Strikers win headers (${f1(stAir)}).`];
+    else ps = ['Mixed', 'No clear edge for short or direct.'];
+    add('Attack', 'Passing Style', ps[0], ps[1]);
+    let pf;
+    if (!wide.length) pf = ['Centre', 'No wide players.'];
+    else if (L && Rt && L - Rt >= 8) pf = ['Left', `Left side CA ${f1(L)} vs right ${f1(Rt)}.`];
+    else if (L && Rt && Rt - L >= 8) pf = ['Right', `Right side CA ${f1(Rt)} vs left ${f1(L)}.`];
+    else if (wideAttack.length >= 2 && avg(wideAttack.map(x => x.pace)) >= 16) pf = ['Both Flanks', `Quick on both wings (${f1(avg(wideAttack.map(x => x.pace)))}).`];
+    else pf = ['Mixed', `Left ${f1(L || 0)} vs right ${f1(Rt || 0)}: evenly matched.`];
+    add('Attack', 'Passing Focus', pf[0], pf[1]);
+    add('Attack', 'Goalkeeper Distribution', ps[0] === 'Short' ? 'Short' : (ps[0] === 'Long' || stAir >= 15) ? 'Long' : 'Mixed', ps[0] === 'Short' ? 'Matches short passing.' : `Matches ${ps[0]} passing.`);
+    return T;
+  }
+  // ---------- tactical style fit (whole squad) ----------
+  // Shown values for the whole squad: plain attributes as stored, CA-dependent ones estimated the same way as the Players tab.
+  function shownAttrs(pl) {
+    const o = pl.p.off, b = k => work[o + k], est = n => { const a = ATTR_BY_NAME[n]; return attrEstimate(a, pl.ca, s8(work[o + a.o])); };
+    return { Pace: b(18), Sta: b(20), Str: b(19), Head: b(13), Jump: b(14), Tec: b(21), Agi: b(37), Flair: b(34), WR: b(33), Aggr: b(23),
+      Pas: est('Passing'), Cre: est('Creativity'), Dri: est('Dribbling'), Cro: est('Crossing'), Tac: est('Tackling'), Mov: est('Movement'),
+      Pos: est('Positioning'), Dec: est('Decisions'), Sho: est('Shooting') };
+  }
+  // Each style sets Team Instructions (same options as the tactics section) and lists what it needs from which players.
+  const STYLES = [
+    { n: 'Gegenpress', d: 'Win the ball high and attack at once.',
+      set: { 'Team Mentality': 'Attacking', 'Tempo': 'Fast', 'Defensive Line': 'High', 'Closing Down': 'All Over', 'Tackling': 'Committed', 'Offside Trap': 'Yes', 'Final Third': 'Work Into Box', 'Passing Style': 'Mixed' },
+      forms: ['4-3-3', '4-2-3-1', '4-2-2-2', '4-4-2 Diamond'],
+      needs: [{ g: 'OUT', k: ['Sta', 'WR'], w: 3, t: 'stamina and work rate' }, { g: 'ATT', k: ['Pace', 'Aggr', 'WR'], w: 2, t: 'attackers who chase' }, { g: 'MID', k: ['Tac', 'Sta', 'Aggr'], w: 2, t: 'midfield ball-winners' }, { g: 'CB', k: ['Pace'], w: 2, t: 'quick centre-backs for the high line' }] },
+    { n: 'Possession', d: 'Keep the ball and pass through teams.',
+      set: { 'Team Mentality': 'Control', 'Tempo': 'Slow', 'Creative Freedom': 'Expressive', 'Defensive Line': 'High', 'Closing Down': 'Own Half', 'Tackling': 'Normal', 'Offside Trap': 'Yes', 'Final Third': 'Work Into Box', 'Passing Style': 'Short', 'Goalkeeper Distribution': 'Short' },
+      forms: ['4-3-3 DM', '4-3-3', '4-1-4-1', '3-4-2-1'],
+      needs: [{ g: 'OUT', k: ['Pas', 'Tec', 'Dec'], w: 3, t: 'passing, technique and decisions' }, { g: 'MID', k: ['Cre', 'Pas', 'Tec'], w: 2, t: 'creative midfielders' }, { g: 'ATT', k: ['Dri', 'Agi', 'Flair'], w: 1, t: 'tricky attackers' }, { g: 'CB', k: ['Pas', 'Tec'], w: 1, t: 'ball-playing centre-backs' }] },
+    { n: 'Counter-Attack', d: 'Sit compact, then break fast.',
+      set: { 'Team Mentality': 'Counter', 'Tempo': 'Fast', 'Defensive Line': 'Deep', 'Closing Down': 'Own Half', 'Tackling': 'Normal', 'Offside Trap': 'No', 'Final Third': 'Through Balls', 'Passing Style': 'Direct' },
+      forms: ['4-2-3-1', '4-4-2', '4-1-4-1', '5-3-2'],
+      needs: [{ g: 'ATT', k: ['Pace', 'Mov', 'Sho'], w: 3, t: 'quick, sharp attackers' }, { g: 'CB', k: ['Tac', 'Pos', 'Str', 'Head'], w: 2, t: 'solid centre-backs' }, { g: 'MID', k: ['Pas', 'WR', 'Tac'], w: 1, t: 'midfielders who win it and release' }] },
+    { n: 'Wing Play', d: 'Get wide and cross for the strikers.',
+      set: { 'Width': 'Wide', 'Tempo': 'Normal', 'Final Third': 'Early Crosses', 'Passing Style': 'Mixed', 'Passing Focus': 'Both Flanks' },
+      forms: ['4-4-2', '4-3-3', '3-5-2', '4-2-3-1'],
+      needs: [{ g: 'WIDE', k: ['Cro', 'Pace', 'Dri'], w: 3, t: 'wide players who cross and beat a man' }, { g: 'ST', k: ['Head', 'Jump', 'Str'], w: 2, t: 'strikers who win headers' }, { g: 'FB', k: ['Sta', 'WR', 'Cro'], w: 1, t: 'overlapping full-backs' }] },
+    { n: 'Direct', d: 'Go long early and fight for second balls.',
+      set: { 'Tempo': 'Fast', 'Tackling': 'Committed', 'Final Third': 'Early Crosses', 'Passing Style': 'Long', 'Goalkeeper Distribution': 'Long' },
+      forms: ['4-4-2', '4-4-1-1', '3-5-2', '5-3-2'],
+      needs: [{ g: 'ST', k: ['Str', 'Head', 'Jump'], w: 3, t: 'a strong target up front' }, { g: 'MID', k: ['WR', 'Aggr', 'Str'], w: 2, t: 'combative midfielders' }, { g: 'CB', k: ['Head', 'Jump', 'Str'], w: 1, t: 'dominant centre-backs' }, { g: 'OUT', k: ['Pace'], w: 1, t: 'pace to chase long balls' }] },
+    { n: 'Low Block', d: 'Defend deep and narrow, hit on the break.',
+      set: { 'Team Mentality': 'Defensive', 'Width': 'Narrow', 'Tempo': 'Slow', 'Creative Freedom': 'Disciplined', 'Defensive Line': 'Deep', 'Closing Down': 'Sit Back', 'Tackling': 'Normal', 'Offside Trap': 'No', 'Final Third': 'Through Balls', 'Passing Style': 'Direct' },
+      forms: ['5-4-1', '4-1-4-1', '5-3-2', '4-5-1'],
+      needs: [{ g: 'CB', k: ['Tac', 'Pos', 'Head', 'Str'], w: 3, t: 'centre-backs who defend the box' }, { g: 'MID', k: ['Tac', 'Pos', 'WR'], w: 2, t: 'disciplined midfielders' }, { g: 'FB', k: ['Tac', 'Pos'], w: 1, t: 'defensive full-backs' }, { g: 'ATT', k: ['Pace'], w: 1, t: 'pace for the break' }] }
+  ];
+  const GROUP_N = { OUT: 16, CB: 4, FB: 4, MID: 6, WIDE: 6, ATT: 6, ST: 3 };
+  const inGroup = (g, slot) => g === 'OUT' ? slot !== 'GK' : g === 'CB' ? slot === 'DC' : g === 'FB' ? /^(DL|DR|WBL|WBR)$/.test(slot) : g === 'MID' ? /^(DM|MC)$/.test(slot)
+    : g === 'WIDE' ? /^(ML|MR|AML|AMR|DL|DR|WBL|WBR)$/.test(slot) : g === 'ATT' ? /^(AML|AMC|AMR|ST)$/.test(slot) : slot === 'ST';
+  let activeStyle = null, styleMemo = null;
+  function styleFits() {
+    if (styleMemo && styleMemo.squad === squad && styleMemo.work === work) return styleMemo.res;
+    const core = squad.slice().sort((a, b) => b.ca - a.ca).slice(0, 26).map(pl => {
+      const top = Math.max(...pl.pos.filter(x => x.s !== 'SW').map(x => x.v));
+      return { pl, A: shownAttrs(pl), slots: pl.pos.filter(x => x.s !== 'SW' && x.v >= Math.max(15, top - 2)).map(x => x.s) };
+    });
+    const grp = g => core.filter(c => c.slots.some(s => inGroup(g, s))).slice(0, GROUP_N[g]);
+    const val = (g, keys) => { const m = grp(g); return m.length ? avg(m.map(c => avg(keys.map(k => c.A[k])))) : null; };
+    const rows = STYLES.map(st => {
+      let tot = 0, wt = 0; const parts = [];
+      for (const nd of st.needs) { const v = val(nd.g, nd.k); if (v == null) continue; tot += v * nd.w; wt += nd.w; parts.push({ t: nd.t, v }); }
+      // Best formation for the style: highest XI score among its formations.
+      let bestF = null;
+      for (const f of st.forms) { const r = pickXI(f, { key: '__style' }); const sum = Object.values(r.out).reduce((a, x) => a + x.score, 0); if (!bestF || sum > bestF.sum) bestF = { f, sum }; }
+      return { st, raw: wt ? tot / wt : 0, parts, form: bestF.f };
+    });
+    // Compared with the squad's own average across all the styles, so the scores rank fit, not overall quality: 5.0 = average.
+    const base = avg(rows.map(r => r.raw)), partBase = avg(rows.flatMap(r => r.parts.map(p => p.v)));
+    const res = rows.map(r => {
+      const parts = r.parts.map(p => ({ ...p, rel: p.v - partBase })).sort((a, b) => b.rel - a.rel);
+      return { st: r.st, score: Math.max(0, Math.min(10, 5 + (r.raw - base) * 2.5)), form: r.form,
+        good: parts.filter(p => p.rel > 0.5).slice(0, 2), bad: parts.filter(p => p.rel < -0.5).slice(-2).reverse() };
+    }).sort((a, b) => b.score - a.score);
+    styleMemo = { squad, work, res };
+    return res;
+  }
+  function applyStyle(T) {
+    const st = activeStyle && STYLES.find(s => s.n === activeStyle); if (!st) return T;
+    for (const t of T) if (st.set[t.name] && st.set[t.name] !== t.val) { t.why = `${st.n} setting (squad-based pick was ${t.val}).`; t.val = st.set[t.name]; }
+    return T;
+  }
+
+  // ---------- opponent ----------
+  // Opponent strength = average CA of their best 11 (by the contract-club field). Pick the opponent by searching one of their players.
+  let oppMode = 'auto', oppClub = null, oppLabel = '', clubXiMemo = null;
+  function clubXI(id) {
+    if (!clubXiMemo || clubXiMemo.src !== orig) {
+      const m = new Map();
+      for (const p of players) { const c = u32(orig, p.pers - 10); if (!m.has(c)) m.set(c, []); m.get(c).push(u16(work, p.off + R.CA)); }
+      clubXiMemo = { src: orig, m };
+    }
+    const cas = (clubXiMemo.m.get(id) || []).slice().sort((a, b) => b - a).slice(0, 11);
+    return cas.length ? avg(cas) : null;
+  }
+  // Club table: each record is [0][club id][?][name][0xFF][short name]..., about 7,500 clubs.
+  let clubMemo = null;
+  function clubTable() {
+    if (clubMemo && clubMemo.src === orig) return clubMemo.m;
+    const m = new Map(), u8 = orig, ok = /^[\p{L}0-9 .'&()\-]+$/u;
+    for (let o = 0; o < u8.length - 64; o++) {
+      if (u8[o] | u8[o + 1] | u8[o + 2] | u8[o + 3]) continue;
+      const L = u32(u8, o + 12); if (L < 2 || L > 50 || u8[o + 16 + L] !== 0xff) continue;
+      const L2 = u32(u8, o + 17 + L); if (L2 < 2 || L2 > 50) continue;
+      const id = u32(u8, o + 4); if (id > 40000 || m.has(id)) continue;
+      let n, n2; try { n = td.decode(u8.subarray(o + 16, o + 16 + L)); n2 = td.decode(u8.subarray(o + 21 + L, o + 21 + L + L2)); } catch (_) { continue; }
+      if (!ok.test(n)) continue;
+      m.set(id, { name: n, short: n2, key: (n + ' ' + n2).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() });
+    }
+    // Fall back to names from the recently viewed list for any id missing from the table.
+    const byName = new Map(players.map(p => [p.name, p]));
+    for (const [n, info] of cacheLoans) { const p = byName.get(n); if (!p) continue; const id = u32(orig, p.pers - 10); if (!m.has(id)) m.set(id, { name: info.club, short: info.club, key: info.club.toLowerCase() }); }
+    clubMemo = { src: orig, m };
+    return m;
+  }
+  function clubName(id) { const c = clubTable().get(id); return c ? c.name : null; }
+  function clubShort(id) { const c = clubTable().get(id); return c ? (c.short.length < c.name.length ? c.short : c.name) : null; }
+  // Layered on top of the squad-based picks and any chosen style.
+  function applyOpponent(T, xi, myXI, adj = 0) {
+    let mode = oppMode, gap = null;
+    if (oppClub != null) { const their = clubXI(oppClub); if (their != null) gap = Math.round(myXI - their + adj); }
+    if (mode === 'auto') mode = gap == null ? 'even' : gap >= 5 ? 'weaker' : gap <= -5 ? 'stronger' : 'even';
+    const set = (name, val, why) => { const t = T.find(x => x.name === name); if (t && t.val !== val) { t.why = why + ` (was ${t.val}).`; t.val = val; } };
+    const at = re => xi.filter(x => re.test(x.sl.s)).map(x => x.pl);
+    const cbPace = avg(at(/^DC$/).map(x => x.pace)), run = at(/^(DM|MC|ML|MR|AMC|AML|AMR|ST)$/);
+    const sta = avg(run.map(x => x.sta)), wr = avg(run.map(x => x.wr));
+    if (mode === 'weaker') {
+      const why = 'Weaker opponent: take the game to them';
+      set('Team Mentality', 'Attacking', why);
+      set('Width', 'Wide', why + ', stretch a packed defence');
+      set('Tempo', 'Fast', why);
+      const line = cbPace >= 13 ? 'High' : 'Balanced';
+      set('Defensive Line', line, `Weaker opponent: pin them in (CB Pace ${cbPace.toFixed(1)})`);
+      set('Offside Trap', line === 'High' ? 'Yes' : 'No', 'Goes with the line');
+      set('Closing Down', sta >= 15 && wr >= 14 ? 'All Over' : 'Own Half', `Weaker opponent: win it back quickly (Stamina ${sta.toFixed(1)}, Work rate ${wr.toFixed(1)})`);
+    } else if (mode === 'stronger') {
+      const why = 'Stronger opponent: stay compact and break';
+      set('Team Mentality', 'Counter', why);
+      set('Width', 'Narrow', why);
+      set('Defensive Line', 'Deep', why + ', no space behind');
+      set('Offside Trap', 'No', 'Goes with a deep line');
+      set('Closing Down', 'Own Half', why);
+      set('Tempo', 'Fast', 'Stronger opponent: counter quickly');
+      set('Passing Style', 'Direct', 'Stronger opponent: get it forward early');
+      set('Final Third', 'Through Balls', 'Stronger opponent: play in behind on the break');
+      set('Time Wasting', 'Yes', 'Stronger opponent: once you lead');
+    }
+    return { T, mode, gap };
+  }
+
+  // ---------- opponent scouting ----------
+  // Builds the opponent's likely XI from their squad, reads its strengths and weaknesses, and tunes our instructions to exploit them.
+  let scoutMemo = null;
+  function scoutOpponent(id) {
+    if (scoutMemo && scoutMemo.id === id && scoutMemo.src === orig && scoutMemo.work === work) return scoutMemo.res;
+    const pool = players.filter(p => u32(orig, p.pers - 10) === id).map(p => makeEntry(p, 'Opp'));
+    if (pool.length < 11) return null;
+    // Their shape: whichever common formation gives their strongest XI.
+    let best = null;
+    for (const f of ['4-2-3-1', '4-4-2', '4-3-3', '4-1-4-1', '3-5-2', '5-3-2', '3-4-3', '5-4-1']) {
+      const r = pickXI(f, { key: '__opp', pool }); const sum = Object.values(r.out).reduce((a, x) => a + x.score, 0);
+      if (!best || sum > best.sum) best = { f, r, sum };
+    }
+    const xi = Object.values(best.r.out).map(x => ({ s: x.sl.s, pl: x.pl, A: shownAttrs(x.pl) }));
+    const at = re => xi.filter(x => re.test(x.s));
+    const m = (list, f) => list.length ? avg(list.map(f)) : null;
+    const cbs = at(/^DC$/), lb = at(/^(DL|WBL)$/), rb = at(/^(DR|WBR)$/), att = at(/^(ST|AML|AMR|AMC)$/), mid = at(/^(DM|MC)$/), gk = at(/^GK$/);
+    const res = {
+      form: best.f, xi,
+      cbPace: m(cbs, x => x.A.Pace), cbAir: m(cbs, x => (x.A.Head + x.A.Jump) / 2), cbPas: m(cbs, x => x.A.Pas),
+      lb: m(lb, x => (x.A.Pace + x.A.Tac + x.A.Pos) / 3), rb: m(rb, x => (x.A.Pace + x.A.Tac + x.A.Pos) / 3),
+      lbName: lb[0] && lb[0].pl.name, rbName: rb[0] && rb[0].pl.name,
+      attPace: m(att, x => x.A.Pace), attAir: m(at(/^ST$/), x => (x.A.Head + x.A.Jump) / 2),
+      midSta: m(mid, x => x.A.Sta), midPas: m(mid, x => x.A.Pas),
+      threats: att.concat(mid).sort((a, b) => b.pl.ca - a.pl.ca).slice(0, 3),
+      gk: gk[0]
+    };
+    scoutMemo = { id, src: orig, work, res };
+    return res;
+  }
+  function applyScout(T, xi, mode) {
+    const sc = oppClub != null ? scoutOpponent(oppClub) : null; if (!sc) return { T, notes: [], sc };
+    const notes = [];
+    const set = (name, val, why) => { const t = T.find(x => x.name === name); if (t && t.val !== val) { t.why = `Scouting: ${why} (was ${t.val}).`; t.val = val; notes.push(`${name} → ${val}: ${why}`); } };
+    const at = re => xi.filter(x => re.test(x.sl.s)).map(x => x.pl);
+    const ourFwdPace = avg(at(/^(ST|AML|AMR)$/).map(x => x.pace)), ourCbPace = avg(at(/^DC$/).map(x => x.pace));
+    const ourStAir = avg(at(/^ST$/).map(x => (x.head + x.jump) / 2));
+    const run = at(/^(DM|MC|ML|MR|AMC|AML|AMR|ST)$/), sta = avg(run.map(x => x.sta)), wr = avg(run.map(x => x.wr));
+    // 1. How to break them down.
+    if (sc.cbPace != null && sc.cbPace <= 12 && ourFwdPace >= sc.cbPace + 2) set('Final Third', 'Through Balls', `their centre-backs are slow (Pace ${sc.cbPace.toFixed(1)}) against our forwards (${ourFwdPace.toFixed(1)})`);
+    else if (sc.cbAir != null && sc.cbAir <= 12 && ourStAir >= sc.cbAir + 2) set('Final Third', 'Early Crosses', `their centre-backs are weak in the air (${sc.cbAir.toFixed(1)}) against our striker (${ourStAir.toFixed(1)})`);
+    // 2. Which flank to attack: their weaker full-back.
+    if (sc.lb != null && sc.rb != null && Math.abs(sc.lb - sc.rb) >= 1.5) {
+      const weakRight = sc.rb < sc.lb;
+      set('Passing Focus', weakRight ? 'Left' : 'Right', `their ${weakRight ? 'right' : 'left'}-back ${weakRight ? sc.rbName : sc.lbName} is the weak link (${(weakRight ? sc.rb : sc.lb).toFixed(1)} vs ${(weakRight ? sc.lb : sc.rb).toFixed(1)})`);
+    }
+    // 3. Protect against their pace in behind.
+    if (sc.attPace != null && sc.attPace >= ourCbPace + 2) {
+      const t = T.find(x => x.name === 'Defensive Line');
+      if (t && t.val !== 'Deep') { set('Defensive Line', t.val === 'High' ? 'Balanced' : 'Deep', `their attackers are quick (Pace ${sc.attPace.toFixed(1)} vs our centre-backs ${ourCbPace.toFixed(1)})`); set('Offside Trap', 'No', 'a deeper line against quick runners'); }
+    }
+    // 4. Press them if they can't play out.
+    if (mode !== 'stronger' && sc.cbPas != null && sc.cbPas <= 11 && sta >= 13 && wr >= 12) set('Closing Down', 'All Over', `their centre-backs are poor on the ball (Passing ${sc.cbPas.toFixed(1)})`);
+    return { T, notes, sc };
+  }
+
+  // ---------- rivalries and venue ----------
+  // Real-world rivalries for the clubs you manage. t: 3 = fiercest derby, 2 = major rivalry, 1 = hostile away trip.
+  // Matched on club names from the save (lower case, exact).
+  const RIVALRIES = {
+    rangers: [
+      { m: ['celtic'], t: 3, n: 'Old Firm derby', away: 'Celtic Park, no away fans in 2026/27', home: 'Ibrox, no away fans in 2026/27' },
+      { m: ['aberdeen'], t: 2, n: 'Aberdeen rivalry', away: 'Pittodrie has long been a tricky trip for Rangers', home: 'Ibrox' },
+      { m: ['heart of midlothian', 'hearts'], t: 1, n: 'Hearts', away: 'Tynecastle is a tight, hostile ground', home: 'Ibrox' },
+      { m: ['hibernian'], t: 1, n: 'Hibs', away: 'Easter Road is a tough away day', home: 'Ibrox' }],
+    celtic: [{ m: ['rangers'], t: 3, n: 'Old Firm derby', away: 'Ibrox, no away fans in 2026/27', home: 'Celtic Park, no away fans in 2026/27' }],
+    'r. madrid': [{ m: ['barcelona'], t: 3, n: 'El Clásico', away: 'Barcelona away', home: 'Bernabéu' }, { m: ['a. madrid', 'atlético madrid'], t: 2, n: 'Madrid derby', away: 'Atlético away', home: 'Bernabéu' }],
+    'real madrid': [{ m: ['barcelona'], t: 3, n: 'El Clásico', away: 'Barcelona away', home: 'Bernabéu' }, { m: ['a. madrid', 'atlético madrid'], t: 2, n: 'Madrid derby', away: 'Atlético away', home: 'Bernabéu' }]
+  };
+  let venue = 'home';
+  function rivalryWith(id) {
+    if (id == null) return null;
+    const hn = headerNames(orig), mine = RIVALRIES[(hn[1] || '').toLowerCase()] || RIVALRIES[(hn[0] || '').toLowerCase()];
+    const c = clubTable().get(id); if (!mine || !c) return null;
+    const names = [c.name.toLowerCase(), c.short.toLowerCase()];
+    return mine.find(r => r.m.some(x => names.includes(x))) || null;
+  }
+  // Home advantage worth about 2 CA either way; away at a rival costs a further point per rivalry level.
+  const venueAdj = rival => (venue === 'home' ? 2 : -2) - (rival && venue === 'away' ? rival.t : 0);
+  function applyRivalry(T, xi, rival, mode) {
+    const notes = [];
+    if (!rival) return { T, notes, hot: [] };
+    const set = (name, val, why) => { const t = T.find(x => x.name === name); if (t && t.val !== val) { t.why = `${rival.n}: ${why} (was ${t.val}).`; t.val = val; notes.push(`${name} → ${val}: ${why}`); } };
+    const get = name => (T.find(x => x.name === name) || {}).val;
+    if (rival.t >= 2 && get('Tackling') === 'Committed') set('Tackling', 'Normal', 'derbies are heated, so keep eleven on the pitch');
+    if (venue === 'away') {
+      if (mode === 'weaker' && get('Team Mentality') === 'Attacking') set('Team Mentality', 'Balanced', `quieten the crowd first (${rival.away}), then push on`);
+      if (get('Tempo') === 'Fast' && mode !== 'stronger') set('Tempo', 'Normal', 'keep the ball and take the sting out of the home crowd');
+      set('Time Wasting', 'Yes', 'once you are ahead away from home');
+    } else if (mode !== 'stronger' && rival.t >= 2 && get('Team Mentality') === 'Balanced') set('Team Mentality', 'Attacking', `use the home crowd (${rival.home})`);
+    // Discipline: low Temperament, or high Aggression with modest Temperament, risks a card in a derby.
+    const hot = xi.map(x => x.pl).filter(pl => pl.temp <= 8 || (pl.aggr >= 16 && pl.temp <= 11));
+    return { T, notes, hot };
+  }
+
+  // ---------- signings ----------
+  // Searches the whole database for players who'd improve a position, and rates each on the league match types.
+  const mfFor = (pl, id) => { const m = MATCH_TYPES.find(x => x.id === id), ks = Object.keys(m.w); if (!ks.length) return 10; let t = 0, n = 0; for (const k of ks) { t += m.w[k] * pl[k]; n += m.w[k]; } return t / n; };
+  const SIGN_MT = ['routine', 'derby', 'top', 'runin'];
+  function renderSignings() {
+    if (!squad.length) { $('sgBody').innerHTML = '<p class="status">Load a save first.</p>'; return; }
+    const slotsUsed = [...new Set(FORMS[formation].flat())];
+    const sel = (id, opts, cur) => `<select id="${id}" style="width:100%;padding:9px;border-radius:8px;background:#0d1830;color:var(--text);border:1px solid var(--line);font-size:16px">${opts.map(([v, t]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    const f = signFilters;
+    $('sgBody').innerHTML = `
+      <div class="row"><div><label>Position</label>${sel('sgPos', slotsUsed.map(s => [s, s]), f.pos)}</div>
+        <div><label>Rate for</label>${sel('sgMT', [['all', 'All big games (Derby, Top clash, Run-in)']].concat(MATCH_TYPES.filter(m => m.k > 0).map(m => [m.id, m.n])), f.mt)}</div></div>
+      <div class="row"><div><label>Max age</label><input type="number" id="sgAge" value="${f.age}" min="15" max="40"></div>
+        <div><label>CA range (min to max)</label><div style="display:flex;gap:6px"><input type="number" id="sgCA" value="${f.ca}" min="0" max="200"><input type="number" id="sgCAx" value="${f.cax}" min="0" max="200"></div></div></div>
+      <div class="row"><div><label>Min PA</label><input type="number" id="sgPA" value="${f.pa}" min="1" max="200"></div>
+        <div><label>Sort by</label>${sel('sgSort', [['overall', 'Overall (ability + match factor)'], ['mf', 'Match factor'], ['ca', 'Current ability'], ['pa', 'Potential']], f.sort)}</div></div>
+      <div class="row"><div><label>Name contains (optional)</label><input type="text" id="sgName" value="${esc(f.name)}" autocomplete="off"></div>
+        <div style="display:flex;align-items:end"><button id="sgGo">Find signings</button></div></div>
+      <div id="sgRes"></div>`;
+    $('sgGo').addEventListener('click', () => {
+      if ($('sgPos').value !== signFilters.pos) { $('sgCA').value = 0; $('sgCAx').value = 0; }
+      Object.assign(signFilters, { pos: $('sgPos').value, mt: $('sgMT').value, age: +$('sgAge').value || 40, ca: +$('sgCA').value || 0, cax: +$('sgCAx').value || 0, pa: +$('sgPA').value || 1, sort: $('sgSort').value, name: $('sgName').value });
+      findSignings();
+    });
+    if (f.ran) findSignings();
+  }
+  let signFilters = { pos: 'GK', mt: 'all', age: 29, ca: 0, cax: 0, pa: 0, sort: 'overall', name: '', ran: false };
+  function findSignings() {
+    const f = signFilters; f.ran = true;
+    const best = pickXI(formation);
+    const starters = Object.values(best.out).filter(x => x.sl.s === f.pos).sort((a, b) => a.score - b.score);
+    const target = starters[0];   // upgrade the weakest starter in that position
+    // Default range: 5 below your starter up to 20 above (a realistic level for your club); 0 means use the default.
+    if (!f.ca) f.ca = target ? Math.max(1, target.pl.ca - 5) : 100;
+    if (!f.cax) f.cax = target ? target.pl.ca + 20 : 200;
+    const mtIds = f.mt === 'all' ? ['derby', 'top', 'runin'] : [f.mt];
+    const mf = pl => avg(mtIds.map(id => mfFor(pl, id)));
+    const k = avg(mtIds.map(id => MATCH_TYPES.find(m => m.id === id).k));
+    const q = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const mine = new Set(squad.map(x => x.p));
+    const rows = [];
+    for (const p of players) {
+      if (mine.has(p) || myIds.has(u32(orig, p.pers - 10))) continue;
+      if (q && !p.key.includes(q)) continue;
+      const ca = u16(work, p.off + R.CA), pa = u16(work, p.off + R.PA);
+      if (ca < f.ca || ca > f.cax || pa < f.pa) continue;
+      const r = work[p.off + R.POS + SLOTS.indexOf(f.pos)]; if (r < 15) continue;
+      const e = makeEntry(p, 'Target'); if (e.age > f.age) continue;
+      const m = mf(e), score = e.ca * posFactor(r) + (m - 10) * k;
+      rows.push({ e, r, m, score, upg: target ? score - (target.pl.ca * posFactor(target.r) + (mf(target.pl) - 10) * k) : 0 });
+    }
+    if ($('sgCA')) { $('sgCA').value = f.ca; $('sgCAx').value = f.cax; }
+    const key = { overall: x => x.score, mf: x => x.m, ca: x => x.e.ca, pa: x => x.e.pa }[f.sort];
+    rows.sort((a, b) => key(b) - key(a));
+    const top = rows.slice(0, 40);
+    const flag = e => [e.temp <= 8 ? `<span style="color:#ff8a8a">hot-head (Temp ${e.temp})</span>` : '', e.cons <= 8 ? `<span style="color:#ff8a8a">inconsistent (Cons ${e.cons})</span>` : '', e.bm >= 16 ? `<span style="color:#3ecf8e">big-game player (BM ${e.bm})</span>` : ''].filter(Boolean).join(' ');
+    const mfCell = v => `<span style="color:${v >= 14 ? '#3ecf8e' : v <= 9 ? '#ff8a8a' : 'inherit'}">${v.toFixed(0)}</span>`;
+    $('sgRes').innerHTML = `
+      <p class="status">${target ? `Current ${f.pos}: <b>${esc(target.pl.name)}</b> (CA ${target.pl.ca}, ${target.r}/20; Derby ${mfFor(target.pl, 'derby').toFixed(0)}, Top ${mfFor(target.pl, 'top').toFixed(0)}, Run-in ${mfFor(target.pl, 'runin').toFixed(0)}). ` : ''}${rows.length} players found${rows.length > 40 ? ', top 40 shown' : ''}. CA ${f.ca}–${f.cax}${target ? ' (default: 5 below your starter to 20 above; set both to 0 to reset)' : ''}.</p>
+      <div style="overflow:auto"><table class="sq"><tr><th>Player</th><th>Club</th><th class="n">Age</th><th class="n">CA</th><th class="n">PA</th><th class="n">Pos</th><th class="n">vs yours</th><th class="n">Routine</th><th class="n">Derby</th><th class="n">Top</th><th class="n">Run-in</th><th>Notes</th></tr>
+      ${top.map(x => `<tr style="cursor:default"><td><b>${esc(x.e.name)}</b></td><td>${esc(clubShort(u32(orig, x.e.p.pers - 10)) || '—')}</td><td class="n">${x.e.age}</td><td class="n">${x.e.ca}</td><td class="n">${x.e.pa}</td><td class="n">${x.r}</td>
+        <td class="n" style="color:${x.upg >= 0 ? '#3ecf8e' : '#ff8a8a'}">${x.upg >= 0 ? '+' : ''}${x.upg.toFixed(0)}</td>${SIGN_MT.map(id => `<td class="n">${mfCell(mfFor(x.e, id))}</td>`).join('')}<td style="font-size:12px">${flag(x.e)}</td></tr>`).join('') || '<tr><td colspan="12">No one matches. Loosen the filters.</td></tr>'}
+      </table></div>
+      <p class="note">"vs yours" compares each player with your weakest starter in that position on ability, position rating and the chosen match type, in CA points. Routine = Consistency; Derby = Big Matches, Pressure, Temperament; Top = Big Matches, Pressure; Run-in = Consistency, Pressure, Big Matches (all 1-20; green 14+, red 9 or less). Fee, wage and contract aren't read from the save yet.</p>`;
+  }
+
+  // ---------- matchups: pick players to suit the opponent ----------
+  // From the scouting report, each rule rewards one of our attributes in certain positions (1-20 scale, bonus per point above 12).
+  function buildMatchups(sc) {
+    if (!sc) return [];
+    const rules = [];
+    const fmt = v => v.toFixed(1);
+    if (sc.cbPace != null && sc.cbPace <= 13) rules.push({ re: /^(ST|AML|AMR)$/, k: 'pace', w: 1.5, why: `pace up front against slow centre-backs (Pace ${fmt(sc.cbPace)})` });
+    if (sc.cbAir != null && sc.cbAir <= 12.5) rules.push({ re: /^ST$/, k: 'air', w: 1.5, why: `a striker who wins headers against weak aerial centre-backs (${fmt(sc.cbAir)})` });
+    if (sc.attPace != null && sc.attPace >= 14) rules.push({ re: /^(DC|DL|DR|WBL|WBR)$/, k: 'pace', w: 1.5, why: `quick defenders against fast attackers (Pace ${fmt(sc.attPace)})` });
+    if (sc.attAir != null && sc.attAir >= 14) rules.push({ re: /^DC$/, k: 'air', w: 1.5, why: `centre-backs who win headers against an aerial striker (${fmt(sc.attAir)})` });
+    if (sc.midSta != null && sc.midSta >= 15) rules.push({ re: /^(DM|MC)$/, k: 'sta', w: 1, why: `midfield stamina to match their engine (Stamina ${fmt(sc.midSta)})` });
+    // Their biggest wide threat: reward pace and stamina in our full-back on that side.
+    const wide = (sc.threats || []).find(t => /^(AML|AMR)$/.test(t.s));
+    if (wide) rules.push({ re: wide.s === 'AML' ? /^(DR|WBR)$/ : /^(DL|WBL)$/, k: 'pace', w: 1.5, why: `a quick full-back to handle ${wide.pl.name} (${wide.s}, Pace ${wide.A.Pace})` });
+    // Attack their weaker full-back: reward pace in our wide attacker on that side.
+    if (sc.lb != null && sc.rb != null && Math.abs(sc.lb - sc.rb) >= 1.5) {
+      const weakRight = sc.rb < sc.lb;
+      rules.push({ re: weakRight ? /^(AML|ML|WBL)$/ : /^(AMR|MR|WBR)$/, k: 'pace', w: 1, why: `a quick wide player against their weaker ${weakRight ? 'right' : 'left'}-back ${weakRight ? sc.rbName : sc.lbName}` });
+    }
+    return rules;
+  }
+  const muVal = (pl, k) => k === 'air' ? (pl.head + pl.jump) / 2 : pl[k];
+  const muBonus = (mu, pl, s) => { let b = 0; for (const m of mu) if (m.re.test(s)) b += Math.max(-4, Math.min(6, muVal(pl, m.k) - 12)) * m.w; return b; };
+
+  // ---------- roles ----------
+  // Role names follow Football Manager Mobile's role list; edit ROLE_DEFS if your game names one differently.
+  const s8x = v => v > 127 ? v - 256 : v;
+  function roleAttrs(pl) {
+    const o = pl.p.off, b = k => work[o + k], rel = k => Math.max(1, Math.min(20, 10 + s8x(work[o + k]) / 10));
+    return { Pace: b(18), Sta: b(20), Str: b(19), Head: b(13), Jump: b(14), Tec: b(21), Agi: b(37), Flair: b(34), WR: b(33), Aggr: b(23), Unself: b(17), Lead: b(26),
+      Pas: rel(15), Cre: rel(30), Dri: rel(9), Cro: rel(8), Tac: rel(10), Mov: rel(31), Pos: rel(32), Dec: rel(16), Sho: rel(11),
+      Han: rel(35), Kic: rel(36), Aer: rel(38), Ref: rel(39), Com: rel(40), Thr: rel(41), L: b(57), R: b(58) };
+  }
+  // FM Mobile role list (roles only, as in the game). keys: attributes averaged; hold: a holding/defensive role;
+  // pm: playmaker; bonus(c, focusSide, naturalFoot) adds fit to the suggested Team Instructions.
+  const ROLE_DEFS = {
+    GK: [
+      { n: 'Goalkeeper', keys: ['Ref', 'Han', 'Aer', 'Com'], bonus: c => c.line === 'Deep' ? 1 : 0 },
+      { n: 'Sweeper Keeper', keys: ['Agi', 'Pace', 'Kic', 'Ref', 'Dec'], bonus: c => (c.line === 'High' ? 2 : 0) + (c.gk === 'Short' ? 1 : 0) }],
+    DC: [
+      { n: 'Central Defender', keys: ['Tac', 'Pos', 'Head', 'Jump', 'Str'], bonus: () => 0.5 },
+      { n: 'Ball Playing Defender', keys: ['Tac', 'Pos', 'Pas', 'Tec', 'Dec'], pm: 1, bonus: c => (c.ps === 'Short' ? 1.5 : 0) + (c.ment === 'Control' ? 0.5 : 0) },
+      { n: 'No-Nonsense Centre-Back', keys: ['Tac', 'Head', 'Str', 'Aggr', 'Jump'], bonus: c => (c.line === 'Deep' ? 1.5 : 0) + (c.ps === 'Long' ? 1 : 0) - (c.ps === 'Short' ? 1.5 : 0) },
+      { n: 'Wide Centre Back', keys: ['Tac', 'Pos', 'Pace', 'Dri', 'Cro'], only: 'back3side', bonus: c => (c.width === 'Wide' ? 1 : 0.3) },
+      { n: 'Libero', keys: ['Pas', 'Tec', 'Dec', 'Pos', 'Tac'], only: 'back3mid', pm: 1, bonus: c => (c.ment === 'Control' ? 1 : 0) },
+      { n: 'Sweeper', keys: ['Pos', 'Tac', 'Pace', 'Dec'], only: 'back3mid', bonus: c => (c.line === 'Deep' ? 1.5 : -1) }],
+    FB: [
+      { n: 'Full-Back', keys: ['Tac', 'Pos', 'Pace', 'WR', 'Cro'], bonus: (c, f) => f ? -0.5 : 0.8 },
+      { n: 'Defensive Full Back', keys: ['Tac', 'Pos', 'Str', 'Head'], hold: 1, bonus: (c, f) => (f ? -1.5 : 0.3) + (c.ment === 'Counter' || c.ment === 'Defensive' || c.ment === 'Contain' ? 1 : 0) },
+      { n: 'Inverted Full Back', keys: ['Tac', 'Pos', 'Pas', 'Str', 'Dec'], bonus: (c, f) => (f ? -1 : 0.3) + (c.ment === 'Control' ? 0.8 : 0) },
+      { n: 'Wing-Back', keys: ['Pace', 'Sta', 'WR', 'Cro', 'Dri'], bonus: (c, f) => (f ? 1.5 : 0) + (c.width === 'Wide' ? 0.5 : 0) + (c.ft === 'Look for Overlap' ? 1 : 0) },
+      { n: 'Inverted Wing Back', keys: ['Pas', 'Tec', 'Dec', 'Tac', 'Pos'], pm: 1, bonus: (c, f) => (c.ment === 'Control' ? 1.2 : 0) + (c.ps === 'Short' ? 0.5 : 0) - (f ? 1 : 0) }],
+    WB: [
+      { n: 'Wing-Back', keys: ['Pace', 'Sta', 'WR', 'Cro', 'Dri'], bonus: (c, f) => (f ? 1.5 : 0.5) },
+      { n: 'Inverted Wing Back', keys: ['Pas', 'Tec', 'Dec', 'Tac', 'Pos'], pm: 1, bonus: c => c.ment === 'Control' ? 1 : -0.5 }],
+    DM: [
+      { n: 'Defensive Midfielder', keys: ['Tac', 'Pos', 'WR', 'Dec', 'Sta'], hold: 1, bonus: () => 0.5 },
+      { n: 'Anchor', keys: ['Pos', 'Tac', 'Dec', 'Str'], hold: 1, bonus: c => (c.press === 'All Over' ? -1.5 : 0.5) },
+      { n: 'Ball Winning Midfielder', keys: ['Tac', 'Aggr', 'WR', 'Sta', 'Pace'], hold: 1, bonus: c => (c.press === 'All Over' ? 1.5 : 0) + (c.tackle === 'Committed' ? 0.5 : 0) },
+      { n: 'Deep Lying Playmaker', keys: ['Pas', 'Cre', 'Tec', 'Dec'], hold: 1, pm: 1, bonus: c => (c.ps === 'Short' ? 1 : 0) + (c.ment === 'Control' ? 0.5 : 0) },
+      { n: 'Roaming Playmaker', keys: ['Pas', 'Cre', 'Sta', 'WR', 'Dri', 'Tec'], pm: 1, bonus: c => (c.tempo === 'Fast' ? 0.5 : 0) },
+      { n: 'Box To Box Midfielder', keys: ['Sta', 'WR', 'Pas', 'Tac', 'Mov', 'Sho'], bonus: c => (c.press === 'All Over' ? 1.5 : 0) }],
+    MC: [
+      { n: 'Central Midfielder', keys: ['Pas', 'Tac', 'Dec', 'WR', 'Tec'], bonus: () => 0.3 },
+      { n: 'Box To Box Midfielder', keys: ['Sta', 'WR', 'Pas', 'Tac', 'Mov', 'Sho'], bonus: c => (c.press === 'All Over' ? 1.5 : 0) },
+      { n: 'Ball Winning Midfielder', keys: ['Tac', 'Aggr', 'WR', 'Sta', 'Pace'], hold: 1, bonus: c => (c.press === 'All Over' ? 1 : 0) + (c.tackle === 'Committed' ? 0.5 : 0) },
+      { n: 'Deep Lying Playmaker', keys: ['Pas', 'Cre', 'Tec', 'Dec'], hold: 1, pm: 1, bonus: c => (c.ps === 'Short' ? 1 : 0) },
+      { n: 'Roaming Playmaker', keys: ['Pas', 'Cre', 'Sta', 'WR', 'Dri', 'Tec'], pm: 1, bonus: c => (c.tempo === 'Fast' ? 0.5 : 0) },
+      { n: 'Advanced Playmaker', keys: ['Pas', 'Cre', 'Tec', 'Dec', 'Flair'], pm: 1, bonus: c => (c.ment === 'Control' ? 1 : 0) }],
+    WM: [
+      { n: 'Winger', keys: ['Pace', 'Cro', 'Dri', 'Agi'], bonus: (c, f, nf) => (nf ? 1.5 : -1) + (c.width === 'Wide' ? 1 : 0) },
+      { n: 'Wide Midfielder', keys: ['Sta', 'WR', 'Pas', 'Cro', 'Tac'], bonus: () => 0.3 },
+      { n: 'Inverted Winger', keys: ['Dri', 'Pas', 'Cre', 'Tec'], bonus: (c, f, nf) => (nf ? -1 : 1.5) },
+      { n: 'Defensive Winger', keys: ['WR', 'Sta', 'Tac', 'Cro'], hold: 1, bonus: (c, f) => (c.ment === 'Defensive' || c.ment === 'Counter' ? 1 : -1) - (f ? 1 : 0) }],
+    AMW: [
+      { n: 'Winger', keys: ['Pace', 'Cro', 'Dri', 'Agi'], bonus: (c, f, nf) => (nf ? 1.5 : -1.5) + (c.width === 'Wide' ? 1 : 0) + (c.ft === 'Early Crosses' ? 1 : 0) },
+      { n: 'Inside Forward', keys: ['Pace', 'Dri', 'Sho', 'Mov', 'Flair'], bonus: (c, f, nf) => (nf ? -0.5 : 1.5) + (c.ft === 'Run at Defence' || c.ft === 'Through Balls' ? 1 : 0) },
+      { n: 'Inverted Winger', keys: ['Dri', 'Pas', 'Cre', 'Tec'], bonus: (c, f, nf) => (nf ? -1 : 1) + (c.ps === 'Short' ? 0.5 : 0) }],
+    AMC: [
+      { n: 'Attacking Midfielder', keys: ['Pas', 'Dri', 'Sho', 'Mov', 'Tec'], bonus: () => 0.3 },
+      { n: 'Advanced Playmaker', keys: ['Pas', 'Cre', 'Tec', 'Dec', 'Flair'], pm: 1, bonus: c => (c.ps === 'Short' ? 1 : 0) + (c.ment === 'Control' ? 0.5 : 0) },
+      { n: 'Shadow Striker', keys: ['Mov', 'Sho', 'Pace', 'Dri'], bonus: c => (c.ft === 'Through Balls' ? 1 : 0) },
+      { n: 'Trequartista', keys: ['Flair', 'Tec', 'Cre', 'Dri', 'Pas'], pm: 1, bonus: c => (c.cf === 'Expressive' ? 1 : 0) - (c.press === 'All Over' ? 2 : 0) }],
+    ST: [
+      { n: 'Advanced Forward', keys: ['Pace', 'Mov', 'Sho', 'Dri'], bonus: c => (c.ft === 'Through Balls' || c.ps === 'Direct' ? 1.5 : 0) + (c.ment === 'Counter' ? 1 : 0) },
+      { n: 'Pressing Forward', keys: ['WR', 'Sta', 'Aggr', 'Pace', 'Mov'], bonus: c => (c.press === 'All Over' ? 2 : 0) },
+      { n: 'Target Forward', keys: ['Str', 'Head', 'Jump'], bonus: c => (c.ft === 'Early Crosses' ? 2 : 0) + (c.ps === 'Long' ? 1.5 : 0) - (c.ps === 'Short' ? 1.5 : 0) },
+      { n: 'Poacher', keys: ['Mov', 'Sho', 'Dec'], bonus: c => (c.press === 'All Over' ? -1.5 : 0) },
+      { n: 'Complete Forward', keys: ['Tec', 'Pas', 'Dri', 'Head', 'Str', 'Sho', 'Mov'], bonus: () => 0.3 },
+      { n: 'Deep Lying Forward', keys: ['Pas', 'Cre', 'Tec', 'Dec', 'Str'], pm: 1, bonus: c => (c.ps === 'Short' ? 1 : 0) }]
+  };
+  const roleGroup = s => s === 'GK' ? 'GK' : s === 'DC' ? 'DC' : /^D[LR]$/.test(s) ? 'FB' : /^WB/.test(s) ? 'WB' : s === 'DM' ? 'DM' : s === 'MC' ? 'MC' : /^M[LR]$/.test(s) ? 'WM' : /^AM[LR]$/.test(s) ? 'AMW' : s === 'AMC' ? 'AMC' : 'ST';
+  const slotSide = s => /L$/.test(s) ? 'L' : /R$/.test(s) && s !== 'ST' ? 'R' : '';
+  function suggestRoles(out, slots, tac) {
+    const v = n => (tac.find(t => t.name === n) || {}).val;
+    const c = { ment: v('Team Mentality'), width: v('Width'), tempo: v('Tempo'), cf: v('Creative Freedom'), line: v('Defensive Line'), press: v('Closing Down'),
+      tackle: v('Tackling'), ft: v('Final Third'), ps: v('Passing Style'), pf: v('Passing Focus'), gk: v('Goalkeeper Distribution') };
+    const focusSide = side => !!side && (c.pf === 'Both Flanks' || (c.pf === 'Left' && side === 'L') || (c.pf === 'Right' && side === 'R'));
+    // In a back three, the outer centre-backs can be Wide Centre Backs and the middle one a Libero or Sweeper.
+    const dcs = slots.filter(sl => sl.s === 'DC').map(sl => sl.i);
+    const dcPlace = i => dcs.length !== 3 ? '' : i === dcs[1] ? 'back3mid' : 'back3side';
+    const ORDER = ['DM', 'MC', 'AMC', 'ST', 'DC', 'AML', 'AMR', 'ML', 'MR', 'WBL', 'WBR', 'DL', 'DR', 'GK'];
+    const order = slots.filter(sl => out[sl.i]).sort((a, b) => ORDER.indexOf(a.s) - ORDER.indexOf(b.s));
+    const res = {}; let pmCount = 0; const used = {};
+    const choose = (sl, forceHold) => {
+      const pl = out[sl.i].pl, A = roleAttrs(pl), side = slotSide(sl.s), g = roleGroup(sl.s);
+      const nf = side === 'L' ? A.L >= A.R : side === 'R' ? A.R >= A.L : true;
+      let best = null;
+      for (const r of ROLE_DEFS[g]) {
+        if (r.only && r.only !== dcPlace(sl.i)) continue;
+        if (forceHold && !r.hold) continue;
+        let sc = avg(r.keys.map(k => A[k])) + r.bonus(c, focusSide(side), nf);
+        if (r.pm && pmCount >= 2) sc -= 3;
+        if (used[g + r.n]) sc -= 1.5;
+        if (!best || sc > best.sc) best = { r, sc };
+      }
+      return { r: best.r, A, side, nf, pl };
+    };
+    for (const sl of order) {
+      const x = choose(sl, false);
+      if (x.r.pm) pmCount++;
+      used[roleGroup(sl.s) + x.r.n] = 1;
+      res[sl.i] = x;
+    }
+    // Keep one holding role in a two- or three-man midfield: move the most defensive player into one.
+    const mid = order.filter(sl => /^(DM|MC)$/.test(sl.s));
+    if (mid.length >= 2 && !mid.some(sl => res[sl.i].r.hold)) {
+      const lean = A => (A.Tac + A.Pos + A.WR) / 3 - (A.Mov + A.Sho) / 2;
+      const sl = mid.slice().sort((a, b) => lean(res[b.i].A) - lean(res[a.i].A))[0];
+      if (res[sl.i].r.pm) pmCount--;
+      res[sl.i] = choose(sl, true);
+    }
+    for (const sl of order) {
+      const x = res[sl.i];
+      const top = x.r.keys.map(k => [k, x.A[k]]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => `${k} ${Math.round(n)}`).join(', ');
+      const why = [top];
+      if (x.side && /Winger|Inside Forward/.test(x.r.n) && !/Defensive/.test(x.r.n)) why.push(x.nf ? `${x.side === 'L' ? 'left' : 'right'}-footed, so stays wide` : `${x.side === 'L' ? 'right' : 'left'}-footed, so cuts inside`);
+      if (x.side && focusSide(x.side) && /Wing-Back|Winger|Inside Forward/.test(x.r.n)) why.push('your Passing Focus side');
+      if (/Pressing Forward|Box To Box|Ball Winning/.test(x.r.n) && c.press === 'All Over') why.push('suits Closing Down All Over');
+      if (x.r.pm && (c.ps === 'Short' || c.ment === 'Control')) why.push('suits short passing');
+      if (x.r.n === 'Sweeper Keeper' && c.line === 'High') why.push('covers the high line');
+      if (x.r.n === 'Advanced Forward' && (c.ft === 'Through Balls' || c.ps === 'Direct')) why.push('runs onto through balls');
+      if (x.r.hold && /^(DM|MC)$/.test(sl.s)) why.push('holds in midfield');
+      res[sl.i] = { role: x.r.n, pl: x.pl, why: why.join('; ') };
+    }
+    return res;
+  }
+
+  function renderSquad() {
+    if (!squad.length) { $('sqBody').innerHTML = ''; return; }
+    // Opponent strength decides whether this is a big match (Auto): a stronger side, or a close game against a named opponent.
+    const base = pickXI(formation);
+    const baseXI = avg(Object.values(base.out).map(x => x.pl.ca));
+    const oppTheir = oppClub != null ? clubXI(oppClub) : null;
+    const rival = rivalryWith(oppClub), vAdj = oppClub != null ? venueAdj(rival) : 0;
+    const oppGap = oppTheir != null ? Math.round(baseXI - oppTheir + vAdj) : null;
+    const oppResolved = oppMode !== 'auto' ? oppMode : oppGap == null ? 'even' : oppGap >= 5 ? 'weaker' : oppGap <= -5 ? 'stronger' : 'even';
+    curMT = resolveMatchType(rival, oppResolved);
+    const bigOn = curMT.k > 0;
+    const dy = curMT.id === 'dead' ? YOUTH_W.Medium : 0;
+    const scoutNow = oppClub != null ? scoutOpponent(oppClub) : null, mu = buildMatchups(scoutNow);
+    const best = pickXI(formation, { sel: selMode === 'mfpos' || selMode === 'abilitymf' ? selMode : '', big: selMode === 'ability' && bigOn ? 1 : 0, youth: dy, mu });
+    const inBase = new Set(Object.values(base.out).map(x => x.pl)), inBest = new Set(Object.values(best.out).map(x => x.pl));
+    const bigIn = [...inBest].filter(pl => !inBase.has(pl)), bigOut = [...inBase].filter(pl => !inBest.has(pl));
+    // Rotation XI: rests every Best XI outfielder (the keeper stays) and favours youth by the chosen priority.
+    const rested = new Set(Object.values(best.out).filter(x => x.sl.s !== 'GK').map(x => x.pl));
+    const { slots, out } = xiMode === 'rotation' ? pickXI(formation, { key: lockKey(), exclude: rested, youth: YOUTH_W[youthPri], big: selMode === 'ability' && bigOn ? 1 : 0, sel: selMode === 'mfpos' || selMode === 'abilitymf' ? selMode : '', mu, fixed: Object.fromEntries(Object.values(best.out).filter(x => x.sl.s === 'GK').map(x => [x.sl.i, x.pl])) }) : best;
+    const xi = Object.values(out);
+    // Youth cover: for each Best XI spot, the best youngsters (21 or under) who can play there, ranked by fit and potential.
+    const cover = best.slots.filter(sl => best.out[sl.i]).map(sl => {
+      const starter = best.out[sl.i].pl;
+      const kids = squad.filter(pl => isYouth(pl) && pl !== starter && slotRating(pl, sl.s) >= 13)
+        .map(pl => ({ pl, r: slotRating(pl, sl.s), sc: pl.ca * posFactor(slotRating(pl, sl.s)) + youthBonus(pl) }))
+        .sort((a, b) => b.sc - a.sc).slice(0, 2);
+      return { sl, starter, kids };
+    });
+    const strengths = [], weak = [];
+    const fast = squad.filter(x => x.pace >= 17).map(x => `${x.name} (${x.pace})`);
+    if (fast.length) strengths.push(`Pace: ${fast.slice(0, 4).join(', ')}`);
+    const engines = squad.filter(x => x.sta >= 18).map(x => `${x.name} (${x.sta})`);
+    if (engines.length) strengths.push(`Stamina: ${engines.slice(0, 4).join(', ')}`);
+    const aerial = squad.filter(x => (x.head + x.jump) / 2 >= 15.5 && x.best.some(b => /DC|ST/.test(b))).map(x => x.name);
+    if (aerial.length) strengths.push(`Aerial threat: ${aerial.slice(0, 4).join(', ')}`);
+    const xiSorted = xi.slice().sort((a, b) => a.score - b.score);
+    if (xiSorted.length) weak.push(`Weakest starting spot: ${xiSorted[0].sl.s} (${xiSorted[0].pl.name}, CA ${xiSorted[0].pl.ca}, ${xiSorted[0].r}/20). Upgrade here first.`);
+    const missing = slots.filter(s => !out[s.i]).map(s => s.s);
+    if (missing.length) weak.push(`No natural option for: ${missing.join(', ')}.`);
+    xi.filter(x => x.locked && x.r < 15).forEach(x => weak.push(`${x.pl.name} is out of position at ${x.sl.s} (${x.r}/20).`));
+    const dev = squad.filter(x => x.age <= 23 && x.pa - x.ca >= 15).sort((a, b) => (b.pa - b.ca) - (a.pa - a.ca));
+    const myXI = baseXI;
+    const opp = applyOpponent(applyStyle(suggestTactics(xi, slots)), xi, myXI, vAdj), scout = applyScout(opp.T, xi, opp.mode), riv = applyRivalry(scout.T, xi, rival, opp.mode), mt = applyMatchType(riv.T, opp.mode), tac = mt.T;
+    const roles = suggestRoles(out, slots, tac);
+    const selStyle = 'width:100%;padding:6px;border-radius:6px;background:#0a1326;color:var(--text);border:1px solid var(--line);font-size:13px';
+    let pitch = '<div class="xi">', idx = 0;
+    for (const row of FORMS[formation]) {
+      pitch += '<div class="xirow">';
+      for (const sname of row) {
+        const x = out[idx];
+        const opts = squad.slice().sort((a, b) => slotRating(b, sname) - slotRating(a, sname) || b.ca - a.ca)
+          .map(pl => `<option value="${pl.p.off}" ${x && x.locked && x.pl === pl ? 'selected' : ''}>${esc(pl.name)}${pl.team === 'First team' ? '' : pl.team === 'On loan' ? ' [Loan]' : ' [Res]'} (${pl.ca}, ${slotRating(pl, sname)}/20)</option>`).join('');
+        pitch += `<div class="xip" style="cursor:default"><em>${sname}${x && x.locked && !x.fixed ? ' · picked' : ''}</em>
+          <b>${x ? esc(x.pl.name) : '—'}</b><span>${x ? `CA ${x.pl.ca} · ${x.r}/20${bigOn ? ` · MF ${bigScore(x.pl).toFixed(0)}` : ''}` : 'nobody suitable'}</span>${roles[idx] ? `<em style="color:#ffd36b">${roles[idx].role}</em>` : ''}
+          <select class="slotSel" data-i="${idx}" style="${selStyle};margin-top:4px"><option value="">Auto${x && !x.locked ? ': ' + esc(x.pl.name) : ''}</option>${opts}</select></div>`;
+        idx++;
+      }
+      pitch += '</div>';
+    }
+    pitch += '</div>';
+    let secs = '';
+    for (const sec of ['Shape', 'Defence', 'Attack']) {
+      secs += `<tr><th colspan="3" style="color:var(--accent);padding-top:12px">${sec}</th></tr>` +
+        tac.filter(t => t.sec === sec).map(t => `<tr style="cursor:default"><td>${t.name}</td><td><b>${t.val}</b></td><td style="color:var(--muted);font-size:13px">${esc(t.why)}</td></tr>`).join('');
+    }
+    $('sqBody').innerHTML = `
+      <div class="row" style="align-items:end"><div><label>Formation</label>
+        <select id="formSel" style="width:100%;padding:9px;border-radius:8px;background:#0d1830;color:var(--text);border:1px solid var(--line);font-size:16px">${Object.keys(FORMS).map(f => `<option ${f === formation ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+        <div><button id="resetXI" class="secondary">Reset to auto picks</button></div></div>
+      <div class="row" style="align-items:end"><div><label>XI</label>
+        <select id="modeSel" style="width:100%;padding:9px;border-radius:8px;background:#0d1830;color:var(--text);border:1px solid var(--line);font-size:16px"><option value="best" ${xiMode === 'best' ? 'selected' : ''}>Best XI</option><option value="rotation" ${xiMode === 'rotation' ? 'selected' : ''}>Rotation XI (rest starters, youth first)</option></select></div>
+        <div><label>Youth priority (21 and under)</label>
+        <select id="youthSel" style="width:100%;padding:9px;border-radius:8px;background:#0d1830;color:var(--text);border:1px solid var(--line);font-size:16px">${Object.keys(YOUTH_W).map(k => `<option ${k === youthPri ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
+      <h3>Opponent</h3>
+      <div class="row" style="align-items:end"><div><label>Play as if they are</label>
+        <select id="oppSel" style="width:100%;padding:9px;border-radius:8px;background:#0d1830;color:var(--text);border:1px solid var(--line);font-size:16px">${[['auto', 'Auto (from opponent below)'], ['weaker', 'Weaker than us'], ['even', 'About even'], ['stronger', 'Stronger than us']].map(([v, t]) => `<option value="${v}" ${oppMode === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div><label for="oppSearch">Find opponent (club or player)</label><input type="text" id="oppSearch" placeholder="e.g. Celtic, Hearts, McGregor" autocomplete="off"></div></div>
+      <div class="row" style="align-items:end"><div><label>Venue</label>
+        <select id="venueSel" style="width:100%;padding:9px;border-radius:8px;background:#0d1830;color:var(--text);border:1px solid var(--line);font-size:16px"><option value="home" ${venue === 'home' ? 'selected' : ''}>Home</option><option value="away" ${venue === 'away' ? 'selected' : ''}>Away</option></select></div><div></div></div>
+      <div id="oppResults"></div>
+      <p class="status ${opp.mode === 'weaker' ? 'ok' : opp.mode === 'stronger' ? 'warn' : ''}" style="margin-top:6px">${oppClub != null ? `Opponent: <b>${esc(oppLabel)}</b>, best XI CA ${clubXI(oppClub).toFixed(0)} vs yours ${myXI.toFixed(0)} (${opp.gap >= 0 ? '+' : ''}${opp.gap.toFixed(0)} after venue: ${vAdj >= 0 ? '+' : ''}${vAdj} for ${venue === 'home' ? 'home advantage' : rival ? 'a hostile away ground' : 'playing away'}). ` : `Your best XI CA ${myXI.toFixed(0)}. `}Playing as: <b>${opp.mode === 'weaker' ? 'dominate (they are weaker)' : opp.mode === 'stronger' ? 'contain and counter (they are stronger)' : 'even game, squad-based instructions'}</b>${oppClub != null ? ' <button class="secondary" id="oppClear" style="min-height:32px;padding:4px 8px;font-size:12px">Clear opponent</button>' : ''}</p>
+      <p class="note">Search by club name (or one of their players). The opponent's likely XI is scouted and our instructions tuned to their weak spots. A gap of 5+ CA either way switches the plan automatically: Attacking, wide, fast and high against weaker sides; Counter, narrow, deep and direct against stronger ones. Changed instructions say why in Team Instructions below.</p>
+      ${scout.sc ? `<div class="cards"><div class="card"><h3>Scouting report: ${esc(oppLabel)}</h3>
+        <ul class="tips"><li>Likely shape: <b>${scout.sc.form}</b>, best XI CA ${clubXI(oppClub).toFixed(0)}</li>
+        ${scout.sc.cbPace != null ? `<li>Centre-backs: Pace ${scout.sc.cbPace.toFixed(1)}, aerial ${scout.sc.cbAir.toFixed(1)}, passing ${scout.sc.cbPas.toFixed(1)}</li>` : ''}
+        ${scout.sc.lb != null && scout.sc.rb != null ? `<li>Full-backs: left ${esc(scout.sc.lbName)} ${scout.sc.lb.toFixed(1)}, right ${esc(scout.sc.rbName)} ${scout.sc.rb.toFixed(1)} (pace, tackling, positioning)</li>` : ''}
+        ${scout.sc.attPace != null ? `<li>Attack: Pace ${scout.sc.attPace.toFixed(1)}${scout.sc.attAir != null ? `, striker aerial ${scout.sc.attAir.toFixed(1)}` : ''}</li>` : ''}
+        <li>Key threats: ${scout.sc.threats.map(x => `${esc(x.pl.name)} (${x.s}, CA ${x.pl.ca}, Pace ${x.A.Pace})`).join(', ')}</li></ul></div>
+        <div class="card"><h3>How we'll exploit it</h3><ul class="tips">${scout.notes.map(n => `<li>${esc(n)}</li>`).join('') || '<li>No instruction changes needed.</li>'}</ul>
+        <h3>Selection for this opponent</h3><ul class="tips">${mu.map(m => `<li>Favouring ${esc(m.why)}.</li>`).join('') || '<li>No specific matchups: XI picked on match factor and position.</li>'}</ul></div></div>` : ''}
+      ${rival ? `<div class="cards"><div class="card"><h3>${esc(rival.n)} · ${venue === 'home' ? 'home' : 'away'}</h3>
+        <ul class="tips"><li>${'★'.repeat(rival.t)} rivalry. ${esc(venue === 'home' ? rival.home : rival.away)}.</li>
+        <li>Match type goes to Derby${rival.t >= 2 ? '' : ' away from home'} on Auto, so players with nerve and a cool head get the nod.</li>
+        ${riv.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>
+        <div class="card"><h3>Discipline watch</h3><ul class="tips">${riv.hot.map(pl => `<li>${esc(pl.name)}: Temperament ${pl.temp}, Aggression ${pl.aggr}. Card risk; consider him for an early sub if booked.</li>`).join('') || '<li>No obvious hot-heads in the XI.</li>'}</ul></div></div>` : ''}
+      <h3>Match type</h3>
+      <div class="row" style="align-items:end"><div><label>League match</label>
+        <select id="mtSel" style="width:100%;padding:9px;border-radius:8px;background:#0d1830;color:var(--text);border:1px solid var(--line);font-size:16px"><option value="auto" ${matchType === 'auto' ? 'selected' : ''}>Auto (${curMT.n})</option>${MATCH_TYPES.map(m => `<option value="${m.id}" ${matchType === m.id ? 'selected' : ''}>${m.n}</option>`).join('')}</select></div>
+        <div><label>Pick XI on</label><select id="selSel" style="width:100%;padding:9px;border-radius:8px;background:#0d1830;color:var(--text);border:1px solid var(--line);font-size:16px">${SEL_MODES.map(([v, t]) => `<option value="${v}" ${selMode === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+      ${(() => {
+        const wtxt = Object.entries(curMT.w).map(([k, v]) => `${({ bm: 'Big Matches', pres: 'Pressure', cons: 'Consistency', temp: 'Temperament', det: 'Determination', prof: 'Professionalism' })[k]} ${Math.round(v * 100)}%`).join(', ');
+        const lbl = pl => Object.keys(curMT.w).map(k => `${({ bm: 'BM', pres: 'Pres', cons: 'Cons', temp: 'Temp', det: 'Det', prof: 'Prof' })[k]} ${pl[k]}`).join(', ');
+        const frozen = bigOn ? Object.values(best.out).filter(x => bigScore(x.pl) <= 8).map(x => x.pl) : [];
+        const clutch = bigOn ? squad.filter(pl => !inBest.has(pl) && bigScore(pl) >= 15).sort((a, b) => bigScore(b) - bigScore(a)).slice(0, 5) : [];
+        return `<p class="status ${bigOn ? 'warn' : ''}" style="margin-top:6px"><b>${curMT.n}.</b> ${esc(curMT.d)}${bigOn ? ` Match factor (MF): ${wtxt}. ${selMode === 'mfpos' ? 'XI picked on MF and position proficiency first; ability only breaks ties.' : selMode === 'abilitymf' ? 'XI picked on ability and MF equally, with position proficiency: about 7 CA = 2 MF points.' : selMode === 'ability' ? `Each MF point above 10 counts as ${curMT.k} CA.` : 'MF shown but not used in selection.'}` : ''}${(bigOn || curMT.id === 'dead') && (bigIn.length || bigOut.length) ? ` In: ${bigIn.map(pl => `${esc(pl.name)}${bigOn ? ` (${lbl(pl)})` : ` (${pl.age})`}`).join(', ') || '—'}. Out: ${bigOut.map(pl => `${esc(pl.name)}${bigOn ? ` (${lbl(pl)})` : ''}`).join(', ') || '—'}.` : bigOn ? ' No changes to the XI.' : ''}</p>
+        ${mt.notes.length ? `<ul class="tips">${mt.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+        ${bigOn ? `<div class="cards"><div class="card"><h3>Starters at risk</h3><ul class="tips">${frozen.map(pl => `<li>${esc(pl.name)}: ${lbl(pl)}</li>`).join('') || '<li>None. Every starter is above 8 for this match type.</li>'}</ul></div>
+          <div class="card"><h3>Bench players built for it</h3><ul class="tips">${clutch.map(pl => `<li>${esc(pl.name)} (CA ${pl.ca}, ${pl.best.join('/') || '—'}): ${lbl(pl)}</li>`).join('') || '<li>None at 15+.</li>'}</ul></div></div>` : ''}`;
+      })()}
+      <p class="note">Match type weights hidden attributes (Big Matches, Consistency) and personality (Pressure, Temperament, Determination) differently for each kind of league game, then tilts the XI and a few instructions. Auto picks Derby for rivals, Top-of-table clash against stronger or close sides, and Routine otherwise. Run-in, Must-win and Dead rubber are yours to choose, as they depend on the table.</p>
+      <h3>Tactical style for your whole squad</h3>
+      <div style="overflow:auto"><table class="sq"><tr><th>Style</th><th class="n">Fit</th><th>Formation</th><th>Why</th><th></th></tr>
+      ${styleFits().map((r, k) => `<tr style="cursor:default${r.st.n === activeStyle ? ';background:#1a2a4b' : ''}"><td><b>${k === 0 ? '★ ' : ''}${r.st.n}</b><br><span style="color:var(--muted);font-size:12px">${r.st.d}</span></td>
+        <td class="n"><b>${r.score.toFixed(1)}</b>/10<div style="height:6px;background:#0a1326;border-radius:3px;margin-top:4px"><div style="height:6px;width:${r.score * 10}%;background:${r.score >= 6.5 ? '#3ecf8e' : r.score >= 4.5 ? '#ffd36b' : '#ff6b6b'};border-radius:3px"></div></div></td>
+        <td>${r.form}</td>
+        <td style="font-size:13px">${r.good.map(g => `<span style="color:#3ecf8e">+ ${esc(g.t)}</span>`).join('<br>')}${r.good.length && r.bad.length ? '<br>' : ''}${r.bad.map(g => `<span style="color:#ff8a8a">− ${esc(g.t)}</span>`).join('<br>')}</td>
+        <td>${r.st.n === activeStyle ? '<button class="secondary styleBtn" data-style="">Clear</button>' : `<button class="styleBtn" data-style="${r.st.n}" data-form="${r.form}">Use</button>`}</td></tr>`).join('')}
+      </table></div>
+      <p class="note">Scores your top 26 players (by CA) on what each style needs from each area, compared with the squad's average across all six styles, so 5.0 is an average fit for this squad and higher means it's built for that style. Use switches to that style's best formation and sets its Team Instructions; roles follow. Technical and mental numbers are estimates.</p>
+      <h3>${xiMode === 'rotation' ? 'Rotation XI' : 'Suggested XI'}${activeStyle ? ` · ${activeStyle}` : ''}</h3>${pitch}
+      ${xiMode === 'rotation' ? `<p class="note">Rests your Best XI outfielders and keeps the keeper. Youngsters get a boost based on how much potential they have left (${youthPri} priority). ${xi.filter(x => isYouth(x.pl)).length} of these 11 are 21 or under.</p>` : ''}
+      <p class="note">Each dropdown lists the squad, best fit for that position first (CA, position rating out of 20). Picking a player locks him there and the rest of the XI is re-picked around him. Tactics below update to match.</p>
+      <h3>Youth cover</h3>
+      <div style="overflow:auto"><table class="sq"><tr><th>Pos</th><th>Starter</th><th>Best youth options</th></tr>
+      ${cover.map(c => `<tr style="cursor:default"><td>${c.sl.s}</td><td>${esc(c.starter.name)} <span style="color:var(--muted);font-size:13px">(${c.starter.ca})</span></td><td>${c.kids.map(k => `${esc(k.pl.name)} <span style="color:var(--muted);font-size:13px">(${k.pl.age}, CA ${k.pl.ca}/PA ${k.pl.pa}, ${k.r}/20${k.pl.team === 'First team' ? '' : ', ' + (k.pl.team === 'On loan' ? 'loan' : 'res')})</span>`).join('<br>') || '<span style="color:var(--muted)">None 21 or under who can play here</span>'}</td></tr>`).join('')}
+      </table></div>
+      <p class="note">Youngsters (21 or under) rated at least 13/20 for the position, ranked by current ability plus potential still to come. Use these to give minutes when you rest a starter.</p>
+      <h3>Player Roles</h3>
+      <div style="overflow:auto"><table class="sq"><tr><th>Pos</th><th>Player</th><th>Role</th><th>Why</th></tr>
+      ${slots.filter(sl => roles[sl.i]).map(sl => { const r = roles[sl.i]; return `<tr style="cursor:default"><td>${sl.s}</td><td>${esc(r.pl.name)}</td><td><b>${r.role}</b></td><td style="color:var(--muted);font-size:13px">${esc(r.why)}</td></tr>`; }).join('')}
+      </table></div>
+      <p class="note">Roles come from FM Mobile's role list and are picked to fit the Team Instructions above: pressing roles when Closing Down is All Over, playmakers with short passing, Wing-Backs and wide attackers down your Passing Focus side, and one holding midfielder to cover. Technical and mental numbers in "Why" are estimates.</p>
+      <h3>Team Instructions</h3>
+      <div style="overflow:auto"><table class="sq">${secs}</table></div>
+      <p class="note">Options match the Team Instructions screen in Football Manager Mobile (Shape, Defence, Attack). Set pieces and captain aren't covered.</p>
+      <div class="cards" style="margin-top:12px">
+        <div class="card"><h3>Strengths</h3><ul class="tips">${strengths.map(t => `<li>${esc(t)}</li>`).join('') || '<li>—</li>'}</ul></div>
+        <div class="card"><h3>Weaknesses</h3><ul class="tips">${weak.map(t => `<li>${esc(t)}</li>`).join('') || '<li>—</li>'}</ul></div>
+        <div class="card"><h3>Give minutes to</h3><ul class="tips">${dev.slice(0, 6).map(x => `<li>${esc(x.name)}: age ${x.age}, CA ${x.ca}, PA ${x.pa} (+${x.pa - x.ca})</li>`).join('') || '<li>No young players with big growth left.</li>'}</ul></div>
+      </div>
+      <h3>Loans</h3>
+      <div class="cards"><div class="card">
+        <h3>On loan to you</h3>
+        <ul class="tips">${loanIn.map(p => `<li>${esc(p.name)} <button class="secondary loanBtn" data-loan="${p.off}" data-st="none" style="min-height:32px;padding:4px 8px;font-size:12px">Remove</button></li>`).join('') || '<li>None found.</li>'}</ul>
+        <label for="loanSearch">Add a player on loan to you</label>
+        <input type="text" id="loanSearch" placeholder="Type a name" autocomplete="off">
+        <div id="loanResults"></div>
+      </div><div class="card">
+        <h3>Loaned out (not in squad)</h3>
+        <ul class="tips">${loanOut.map(p => `<li>${esc(p.name)} <button class="secondary loanBtn" data-loan="${p.off}" data-st="home" style="min-height:32px;padding:4px 8px;font-size:12px">Back in squad</button></li>`).join('') || '<li>None found.</li>'}</ul>
+        <p class="note">Loans are read automatically for players you've opened recently in the game. For any others, use Loan out in the Squad table or the search box. Your choices are remembered on this device.</p>
+      </div></div>
+      <h3>Squad</h3>
+      <div style="overflow:auto"><table class="sq"><tr><th></th><th>Player</th><th>Team</th><th>Pos</th><th class="n">Age</th><th class="n">CA</th><th class="n">PA</th><th class="n">Pace</th><th class="n">Stam</th><th class="n">BM</th><th class="n">Pres</th></tr>
+      ${squad.map(x => `<tr data-off="${x.p.off}"><td><button class="secondary loanBtn" data-loan="${x.p.off}" data-st="${x.team === 'On loan' ? 'none' : 'out'}" style="min-height:32px;padding:4px 8px;font-size:12px">${x.team === 'On loan' ? 'Remove' : 'Loan out'}</button></td><td>${esc(x.name)}</td><td>${x.team === 'First team' ? 'First' : x.team === 'On loan' ? 'Loan' : 'Res'}</td><td>${x.best.join('/') || '—'}</td><td class="n">${x.age}</td><td class="n">${x.ca}</td><td class="n">${x.pa}</td><td class="n">${x.pace}</td><td class="n">${x.sta}</td><td class="n">${x.bm}</td><td class="n">${x.pres}</td></tr>`).join('')}
+      </table></div>`;
+    $('formSel').addEventListener('change', e => { formation = e.target.value; renderSquad(); });
+    $('resetXI').addEventListener('click', () => { delete locks[lockKey()]; renderSquad(); });
+    $('modeSel').addEventListener('change', e => { xiMode = e.target.value; renderSquad(); });
+    $('oppSel').addEventListener('change', e => { oppMode = e.target.value; renderSquad(); });
+    $('mtSel').addEventListener('change', e => { matchType = e.target.value; renderSquad(); });
+    $('selSel').addEventListener('change', e => { selMode = e.target.value; renderSquad(); });
+    $('venueSel').addEventListener('change', e => { venue = e.target.value; renderSquad(); });
+    if ($('oppClear')) $('oppClear').addEventListener('click', () => { oppClub = null; oppLabel = ''; renderSquad(); });
+    $('oppSearch').addEventListener('input', () => {
+      const q = $('oppSearch').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      const mine = new Set(squad.map(x => x.p));
+      const row = (c, label, sub) => { const xi = clubXI(c); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0"><span>${esc(label)} <span style="color:var(--muted)">${sub ? esc(sub) + ' · ' : ''}XI CA ${xi == null ? '?' : xi.toFixed(0)}</span></span><button class="oppPick" data-club="${c}" data-label="${esc(label)}" style="min-height:36px;padding:4px 10px;font-size:13px">Set</button></div>`; };
+      let html = '';
+      if (q.length >= 2) {
+        // Clubs first (only ones with a squad), closest names first; then players.
+        const clubs = [...clubTable()].filter(([id, c]) => c.key.includes(q) && id !== myClub && clubXI(id) != null)
+          .sort((a, b) => (a[1].key.startsWith(q) ? 0 : 1) - (b[1].key.startsWith(q) ? 0 : 1) || (clubXI(b[0]) - clubXI(a[0]))).slice(0, 8);
+        html += clubs.map(([id, c]) => row(id, c.name, '')).join('');
+        if (q.length >= 3) html += players.filter(p => !mine.has(p) && p.key.includes(q)).slice(0, 5).map(p => { const c = u32(orig, p.pers - 10); return row(c, clubName(c) || p.name + "'s club", 'via ' + p.name); }).join('');
+      }
+      $('oppResults').innerHTML = html;
+      $('oppResults').querySelectorAll('.oppPick').forEach(b => b.addEventListener('click', () => { oppClub = +b.dataset.club; oppLabel = b.dataset.label; oppMode = 'auto'; renderSquad(); }));
+    });
+    $('sqBody').querySelectorAll('.styleBtn').forEach(el => el.addEventListener('click', () => { activeStyle = el.dataset.style || null; if (el.dataset.form) formation = el.dataset.form; renderSquad(); }));
+    $('youthSel').addEventListener('change', e => { youthPri = e.target.value; renderSquad(); });
+    $('sqBody').querySelectorAll('.slotSel').forEach(el => el.addEventListener('change', () => {
+      const lk = locks[lockKey()] = locks[lockKey()] || {};
+      const i = el.dataset.i;
+      if (!el.value) delete lk[i];
+      else { const off = +el.value; for (const k of Object.keys(lk)) if (lk[k] === off) delete lk[k]; lk[i] = off; }
+      renderSquad();
+    }));
+    $('sqBody').querySelectorAll('.loanBtn').forEach(el => el.addEventListener('click', e => {
+      e.stopPropagation();
+      const p = players.find(x => x.off === +el.dataset.loan); if (p) setLoan(p, el.dataset.st);
+    }));
+    const ls = $('loanSearch');
+    if (ls) ls.addEventListener('input', () => {
+      const q = ls.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      const inSquad = new Set(squad.map(x => x.p));
+      const hits = q.length < 2 ? [] : players.filter(p => !inSquad.has(p) && p.key.includes(q)).slice(0, 8);
+      $('loanResults').innerHTML = hits.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0"><span>${esc(p.name)} (CA ${u16(work, p.off + R.CA)})</span><button class="loanBtn" data-loan="${p.off}" data-st="in" style="min-height:36px;padding:4px 10px;font-size:13px">Add</button></div>`).join('');
+      $('loanResults').querySelectorAll('.loanBtn').forEach(b => b.addEventListener('click', () => { const p = players.find(x => x.off === +b.dataset.loan); if (p) setLoan(p, 'in'); }));
+    });
+    $('sqBody').querySelectorAll('tr[data-off]').forEach(el => el.addEventListener('click', () => {
+      selected = players.find(p => p.off === +el.dataset.off); if (!selected) return;
+      $('search').value = selected.name; showTab('ply'); renderList(); renderEditor();
+    }));
+  }
+
+  // ---------- players UI ----------
+  $('search').addEventListener('input', renderList);
+  function renderList() {
+    const raw = $('search').value.trim();
+    const q = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    let list = [];
+    if (q.length >= 2) list = players.filter(p => p.key.includes(q));
+    else list = players.filter(p => pending.players.has(p.off));
+    const shown = list.slice(0, 200);
+    $('count').textContent = q.length >= 2 ? `${list.length.toLocaleString('en-GB')} found${list.length > 200 ? ' (first 200 shown)' : ''}` : (list.length ? 'Edited players:' : '');
+    $('list').innerHTML = shown.map(p => {
+      const ca = u16(work, p.off + R.CA), pa = u16(work, p.off + R.PA);
+      const ed = pending.players.has(p.off);
+      const age = ageText(p);
+      return `<div class="item ${selected === p ? 'sel' : ''}" data-off="${p.off}"><div>${esc(p.name)}<br><small>${age}${p.name !== p.full ? ' · ' + esc(p.full) : ''}</small></div><div style="text-align:right"><span class="badge ${ed ? 'edited' : ''}">${ed ? 'edited · ' : ''}${ca}/${pa}</span></div></div>`;
+    }).join('');
+    $('list').querySelectorAll('.item').forEach(el => el.addEventListener('click', () => { selected = players.find(p => p.off === +el.dataset.off); renderList(); renderEditor(); }));
+  }
+  function ageText(p) {
+    const day = u16(work, p.dob), yr = u16(work, p.dob + 2);
+    const { day: gDay, year: gYr } = gameDate(orig);
+    let age = gYr - yr; if (gDay < day) age--;
+    return `${dateText(day, yr)} (age ${age})`;
+  }
+  function stars(v) { return (Math.round(v / 20 * 2) / 2).toFixed(1); }
+
+  // Calibration: the real current value (from MSE or the game) for a player's CA-dependent attribute.
+  // Steps are exact (10 stored points = 1), so one real value makes that row exact.
+  const calib = new Map(); // key "recordOffset:attrOffset" -> real value at the ORIGINAL stored weighting and CA
+  const calKey = (o, a) => o + ':' + a.o;
+  function currentValue(a, o, ca) {
+    const wNow = s8(work[o + a.o]);
+    const r = calib.get(calKey(o, a));
+    if (r === undefined) return { v: attrEstimate(a, ca, wNow), exact: false };
+    const wOrig = s8(orig[o + a.o]), caOrig = u16(orig, o + R.CA);
+    const step = a.gk === 'ar' ? 0.05 : 0.1;
+    const caShift = attrEstimate(a, ca, wOrig) - attrEstimate(a, caOrig, wOrig);
+    return { v: clamp20(r + Math.round((wNow - wOrig) * step) + caShift), exact: ca === caOrig };
+  }
+  function attrRow(a, o) {
+    if (!a.rel) return `<div class="attr"><span>${a.n}</span><input type="number" data-o="${a.o}" data-rel="0" min="1" max="20" value="${work[o + a.o]}"></div>`;
+    const w = s8(work[o + a.o]), cur = currentValue(a, o, u16(work, o + R.CA));
+    const r = calib.get(calKey(o, a));
+    const note = cur.exact ? 'exact (calibrated)' : (r !== undefined ? 'calibrated · CA changed, ±1' : '≈ estimate' + (a.rough ? ' · rough' : ''));
+    return `<div class="attr rel ${cur.exact ? 'cald' : ''}"><span>${a.n} <small data-note>${note} · stored ${w}</small></span>`
+      + `<input class="cal" type="number" min="1" max="20" placeholder="real" title="Real current value from MSE or the game (optional)" data-cal="${a.n}" value="${r ?? ''}">`
+      + `<input type="number" data-o="${a.o}" data-rel="1" data-a="${a.n}" data-k="${a.k}" data-w="${w}" data-est="${cur.v}" min="1" max="20" value="${cur.v}"></div>`;
+  }
+  // When CA is typed in, untouched CA-dependent rows follow it, as they will in-game.
+  function refreshEstimates() {
+    const ca = parseInt($('eCA').value, 10);
+    if (!Number.isInteger(ca) || ca < 1 || ca > 200 || !selected) return;
+    document.querySelectorAll('input[data-rel="1"]').forEach(el => {
+      if (el.dataset.touched) return;
+      const cur = currentValue(ATTR_BY_NAME[el.dataset.a], selected.off, ca);
+      el.value = cur.v; el.dataset.est = cur.v;
+    });
+  }
+  function onCalibrate(el) {
+    const a = ATTR_BY_NAME[el.dataset.cal], o = selected.off, key = calKey(o, a);
+    const r = parseInt(el.value, 10);
+    if (Number.isInteger(r) && r >= 1 && r <= 20) calib.set(key, r); else calib.delete(key);
+    const main = el.parentElement.querySelector('input[data-rel="1"]');
+    const ca = parseInt($('eCA').value, 10);
+    const cur = currentValue(a, o, Number.isInteger(ca) ? ca : u16(work, o + R.CA));
+    main.dataset.est = cur.v;
+    if (!main.dataset.touched) main.value = cur.v;
+    const row = el.parentElement, r2 = calib.get(key);
+    row.classList.toggle('cald', cur.exact);
+    row.querySelector('[data-note]').textContent = (cur.exact ? 'exact (calibrated)' : (r2 !== undefined ? 'calibrated · CA changed, ±1' : '≈ estimate' + (a.rough ? ' · rough' : ''))) + ' · stored ' + main.dataset.w;
+  }
+
+  function renderEditor() {
+    const p = selected;
+    if (!p) { $('editor').innerHTML = '<p class="note">Search for a player and pick him.</p>'; return; }
+    const o = p.off;
+    let pitch = '<div class="pitch">';
+    for (const row of PITCH) for (const s of row) {
+      if (!s) { pitch += '<div></div>'; continue; }
+      const i = SLOTS.indexOf(s);
+      pitch += `<div class="slot"><span>${s}</span><input type="number" min="1" max="20" data-slot="${i}" value="${work[o + R.POS + i]}"></div>`;
+    }
+    pitch += '</div>';
+    const heading = work[o + 13], jumping = work[o + 14], uns = work[o + 17], wr = work[o + 33];
+    $('editor').innerHTML = `
+      <div class="head">
+        <div><h2 style="margin-bottom:2px">${esc(p.name)}</h2><div class="note">${p.name !== p.full ? esc(p.full) + ' · ' : ''}${ageText(p)}</div></div>
+        <div class="big"><div><span>CA</span><b>${u16(work, o + R.CA)}</b></div><div><span>PA</span><b>${u16(work, o + R.PA)}</b></div></div>
+      </div>
+      <div class="cards" style="margin-top:12px">
+        <div class="card"><h3>Ability</h3>
+          <div class="attr"><span>Current ability <small id="caS"></small></span><input type="number" id="eCA" min="1" max="200" value="${u16(work, o + R.CA)}"></div>
+          <div class="attr"><span>Potential ability <small id="paS"></small></span><input type="number" id="ePA" min="1" max="200" value="${u16(work, o + R.PA)}"></div>
+          <div class="attr"><span>Left foot</span><input type="number" id="eLF" min="1" max="20" value="${work[o + R.LFOOT]}"></div>
+          <div class="attr"><span>Right foot</span><input type="number" id="eRF" min="1" max="20" value="${work[o + R.RFOOT]}"></div>
+          <div class="attr"><span>Height (cm)</span><input type="number" id="eH" min="150" max="215" value="${work[o + R.HEIGHT]}"></div>
+        </div>
+        <div class="card"><h3>Positions</h3>${pitch}</div>
+      </div>
+      <h3>Attributes</h3>
+      <p class="note">On Mobile's screen, Aerial is the average of Heading and Jumping (now ${Math.floor((heading + jumping) / 2)}), and Teamwork is the average of Unselfishness and Work rate (now ${Math.floor((uns + wr) / 2)}). Shaded rows depend on CA. Their numbers are estimates (usually exact or 1 out) until you type the real current value from MSE or the game into the small <b>real</b> box; that row then shows exact values and any number you set lands exactly. Without calibrating, changes are still exact in size: +2 here is +2 in-game. Rows you don't touch are left exactly as they were.</p>
+      <div class="cards">
+        ${GROUPS.map(g => `<div class="card"><h3>${g.title}</h3>${g.attrs.map(a => attrRow(a, o)).join('')}</div>`).join('')}
+        <div class="card"><h3>Personality</h3>${PERS.map((n, i) => `<div class="attr"><span>${n}</span><input type="number" data-pers="${i}" min="1" max="20" value="${work[p.pers + i]}"></div>`).join('')}</div>
+      </div>
+      <div class="warnbox" style="margin-top:12px">Not yet tested in-game. Edit one player first, load the save and check his profile before doing more.</div>
+      <div class="actions">
+        <button id="eApply">Queue changes for this player</button>
+        <button id="eRevert" class="secondary">Revert this player</button>
+        <span class="status" id="eStatus"></span>
+      </div>`;
+    const upd = () => { $('caS').textContent = '≈ ' + stars(+$('eCA').value) + '★'; $('paS').textContent = '≈ ' + stars(+$('ePA').value) + '★'; };
+    $('eCA').addEventListener('input', () => { upd(); refreshEstimates(); }); $('ePA').addEventListener('input', upd); upd();
+    document.querySelectorAll('input[data-rel="1"]').forEach(el => el.addEventListener('input', () => { el.dataset.touched = '1'; }));
+    document.querySelectorAll('input[data-cal]').forEach(el => el.addEventListener('input', () => onCalibrate(el)));
+    $('eApply').addEventListener('click', () => applyPlayer(p));
+    $('eRevert').addEventListener('click', () => {
+      work.set(orig.subarray(o, o + 82), o);
+      work.set(orig.subarray(p.pers, p.pers + 8), p.pers);
+      pending.players.delete(o); renderEditor(); renderList(); refreshPending();
+    });
+  }
+
+  function applyPlayer(p) {
+    const o = p.off;
+    const num = id => parseInt($(id).value, 10);
+    const ca = num('eCA'), pa = num('ePA'), lf = num('eLF'), rf = num('eRF'), h = num('eH');
+    const errs = [];
+    const chk = (v, lo, hi, name) => { if (!Number.isInteger(v) || v < lo || v > hi) errs.push(`${name}: ${lo} to ${hi}`); };
+    chk(ca, 1, 200, 'CA'); chk(pa, 1, 200, 'PA'); chk(lf, 1, 20, 'Left foot'); chk(rf, 1, 20, 'Right foot'); chk(h, 150, 215, 'Height');
+    const slots = [...document.querySelectorAll('[data-slot]')].map(el => ({ i: +el.dataset.slot, v: parseInt(el.value, 10) }));
+    slots.forEach(s => chk(s.v, 1, 20, SLOTS[s.i]));
+    const attrs = [...document.querySelectorAll('[data-o]')].map(el => ({ off: +el.dataset.o, rel: el.dataset.rel === '1', v: parseInt(el.value, 10), k: +el.dataset.k, est: +el.dataset.est, w: +el.dataset.w, touched: !!el.dataset.touched, n: el.closest('.attr').querySelector('span').firstChild.textContent.trim() }));
+    attrs.forEach(a => chk(a.v, 1, 20, a.n));
+    const pers = [...document.querySelectorAll('[data-pers]')].map(el => ({ i: +el.dataset.pers, v: parseInt(el.value, 10) }));
+    pers.forEach(x => chk(x.v, 1, 20, PERS[x.i]));
+    if (errs.length) { setStatus('eStatus', errs.join(' · '), 'bad'); return; }
+    wdv.setUint16(o + R.CA, ca, true); wdv.setUint16(o + R.PA, pa, true);
+    work[o + R.LFOOT] = lf; work[o + R.RFOOT] = rf; work[o + R.HEIGHT] = h;
+    slots.forEach(s => work[o + R.POS + s.i] = s.v);
+    attrs.forEach(a => {
+      if (!a.rel) { work[o + a.off] = a.v; return; }
+      if (!a.touched || a.v === a.est) return; // untouched: keep the stored weighting exactly
+      const def = ATTR_BY_NAME[a.n];
+      // Each 10 stored points moves the in-game value by exactly 1 (0.05 per point for Aerial reach), so change the
+      // weighting by the difference typed. That is exact relative to the true current value even if the estimate is 1 out.
+      const step = def.gk === 'ar' ? 0.05 : 0.1;
+      const relative = a.est > 1 && a.est < 20 && !(def.gk && def.gk !== 'kt' && a.w <= -90) && !(def.gk === 'low1' || def.gk === 'low3');
+      const nw = relative ? Math.max(-127, Math.min(127, a.w + Math.round((a.v - a.est) / step))) : attrWeight(def, ca, a.v);
+      work[o + a.off] = nw & 0xFF;
+    });
+    pers.forEach(x => work[p.pers + x.i] = x.v);
+    let changed = false;
+    for (let i = 0; i < 82 && !changed; i++) if (work[o + i] !== orig[o + i]) changed = true;
+    for (let i = 0; i < 8 && !changed; i++) if (work[p.pers + i] !== orig[p.pers + i]) changed = true;
+    if (changed) pending.players.set(o, p); else pending.players.delete(o);
+    setStatus('eStatus', changed ? (ca > pa ? 'Queued. Note: CA is above PA, the game may pull it back.' : 'Queued.') : 'No differences from the original.', changed ? (ca > pa ? 'warn' : 'ok') : '');
+    renderList(); refreshPending();
+    $('caS') && null;
+  }
+
+  // ---------- finances ----------
+  let tOffsets = [], wOffsets = [];
+  function parseShown(str) {
+    if (!str) return null;
+    let s = String(str).trim().toUpperCase().replace(/[£,\s]/g, '').replace(/PERWEEK|PW|\/W/g, '');
+    const m = s.match(/^(\d+(?:\.\d+)?)([KMB])?$/);
+    if (!m) return null;
+    const unit = m[2] ? { K: 1e3, M: 1e6, B: 1e9 }[m[2]] : 1;
+    const decimals = (m[1].split('.')[1] || '').length;
+    const value = Math.round(parseFloat(m[1]) * unit);
+    let step = Math.round(unit * Math.pow(10, -decimals));
+    if (!m[2]) step = 1000; // the game cuts full figures down to the £1,000
+    return { value, lo: value, hi: value + step - 1 };
+  }
+  const parseMoney = str => (!str || !String(str).trim()) ? null : ((p => p ? p.value : NaN)(parseShown(str)));
+  function scanMoney(lo, hi, needPair) {
+    const out = [], u8 = orig, n = u8.length - 16;
+    for (let i = 0; i < n; i++) {
+      if (u8[i + 4] | u8[i + 5] | u8[i + 6] | u8[i + 7]) continue;
+      const v = u32(u8, i);
+      if (v < lo || v > hi) continue;
+      if (needPair) { let same = true; for (let k = 0; k < 8; k++) if (u8[i + k] !== u8[i + 8 + k]) { same = false; break; } if (!same) continue; }
+      out.push({ off: i, val: v });
+    }
+    return out;
+  }
+  function renderCands(el, title, cands, name) {
+    el.innerHTML = cands.length ? `<div>${title}</div>` + cands.map((c, i) => `<label><input type="radio" name="${name}" value="${c.off}" ${i === 0 ? 'checked' : ''}> ${fmt(c.val)} <span class="note">at byte ${c.off.toLocaleString('en-GB')}</span></label>`).join('') : '';
+  }
+  $('findBtn').addEventListener('click', () => {
+    const t = parseShown($('shownTransfer').value), w = parseShown($('shownWage').value);
+    if (!t && !w) { setStatus('findStatus', 'Enter at least one figure from the Club Finances screen.', 'warn'); return; }
+    setStatus('findStatus', 'Searching…');
+    setTimeout(() => {
+      tOffsets = t ? scanMoney(t.lo, t.hi, false) : [];
+      wOffsets = w ? scanMoney(w.lo, w.hi, true) : [];
+      const msg = [];
+      if (t) msg.push(tOffsets.length === 1 ? 'Transfer budget: found.' : tOffsets.length ? `Transfer budget: ${tOffsets.length} matches, pick one below.` : 'Transfer budget: not found. Check the figure is from this save.');
+      if (w) msg.push(wOffsets.length === 1 ? 'Wage budget: found.' : wOffsets.length ? `Wage budget: ${wOffsets.length} matches, pick one below.` : 'Wage budget: not found. Check the figure is from this save.');
+      setStatus('findStatus', msg.join('\n'), ((!t || tOffsets.length === 1) && (!w || wOffsets.length === 1)) ? 'ok' : 'warn');
+      renderCands($('tCands'), 'Transfer budget:', tOffsets.slice(0, 12), 'tc');
+      renderCands($('wCands'), 'Wage budget:', wOffsets.slice(0, 12), 'wc');
+      $('finQueueBtn').disabled = !(tOffsets.length || wOffsets.length);
+    }, 30);
+  });
+  $('finQueueBtn').addEventListener('click', () => {
+    const nt = parseMoney($('newTransfer').value), nw = parseMoney($('newWage').value);
+    const bad = v => v !== null && (isNaN(v) || v < 0 || v > MAX_MONEY);
+    if (bad(nt) || bad(nw)) { setStatus('finStatus', 'New values must be between £0 and £2,000,000,000.', 'bad'); return; }
+    if (nt === null && nw === null) { setStatus('finStatus', 'Enter a new transfer and/or wage budget.', 'warn'); return; }
+    const pick = n => { const el = document.querySelector(`input[name=${n}]:checked`); return el ? parseInt(el.value, 10) : null; };
+    const log = []; pending.fin = [];
+    if (nt !== null) { const o = pick('tc'); if (o === null) log.push('Transfer budget not located, skipped.'); else { wdv.setBigInt64(o, BigInt(nt), true); pending.fin.push(`Transfer budget ${fmt(Number(dv.getBigInt64(o, true)))} → ${fmt(nt)}`); } }
+    if (nw !== null) { const o = pick('wc'); if (o === null) log.push('Wage budget not located, skipped.'); else { wdv.setBigInt64(o, BigInt(nw), true); wdv.setBigInt64(o + 8, BigInt(nw), true); pending.fin.push(`Wage budget ${fmt(Number(dv.getBigInt64(o, true)))} → ${fmt(nw)} per week`); } }
+    setStatus('finStatus', pending.fin.concat(log).join('\n') + (pending.fin.length ? '\nQueued. Download from the Save tab.' : ''), pending.fin.length ? 'ok' : 'warn');
+    refreshPending();
+  });
+
+  // ---------- save ----------
+  function refreshPending() {
+    const lines = [...pending.fin];
+    for (const [off, p] of pending.players) {
+      let n = 0;
+      for (let i = 0; i < 82; i++) if (work[off + i] !== orig[off + i]) n++;
+      for (let i = 0; i < 8; i++) if (work[p.pers + i] !== orig[p.pers + i]) n++;
+      lines.push(`${p.name}: ${n} value${n === 1 ? '' : 's'} changed`);
+    }
+    $('pending').innerHTML = lines.length ? lines.map(esc).join('<br>') : 'No changes queued.';
+    $('downloadBtn').disabled = !orig || !lines.length;
+    $('resetBtn').disabled = !orig || !lines.length;
+  }
+  // Store-only zip (no compression) so the hosted page can hand the .fms over as an allowed .zip file.
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zipOne(name, data) {
+    const nm = new TextEncoder().encode(name), crc = crc32(data), n = data.length;
+    const now = new Date(), dt = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate(), tm = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const lh = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, tm, 2], [12, dt, 2], [14, crc, 4], [18, n, 4], [22, n, 4], [26, nm.length, 2], [28, 0, 2]].forEach(([o, v, l]) => l === 4 ? lh.setUint32(o, v, true) : lh.setUint16(o, v, true));
+    const ch = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, tm, 2], [14, dt, 2], [16, crc, 4], [20, n, 4], [24, n, 4], [28, nm.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, 0, 4]].forEach(([o, v, l]) => l === 4 ? ch.setUint32(o, v, true) : ch.setUint16(o, v, true));
+    const end = new DataView(new ArrayBuffer(22)), cdOff = 30 + nm.length + n;
+    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, 1, 2], [10, 1, 2], [12, 46 + nm.length, 4], [16, cdOff, 4], [20, 0, 2]].forEach(([o, v, l]) => l === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true));
+    return new Blob([lh, nm, data, ch, nm, end], { type: 'application/zip' });
+  }
+  const countDiff = () => { let d = 0; for (let i = 0; i < work.length; i++) if (work[i] !== orig[i]) d++; return d; };
+  let dlCap = null;
+  try { addEventListener('DOMContentLoaded', () => hubDownloads().then(d => { dlCap = d; })); } catch (_) {}
+  $('downloadBtn').addEventListener('click', async () => {
+    const zipName = fileName.replace(/\.fms$/i, '') + '.zip';
+    if (dlCap) {
+      setStatus('saveStatus', 'Preparing the zip…');
+      try {
+        await dlCap.save({ filename: zipName, data: zipOne(fileName, work) });
+        hubEdited(fileName, work); sendSquad();
+        setStatus('saveStatus', `Saved ${zipName} (${countDiff()} bytes changed). In Files, tap the zip to unzip it and you'll get ${fileName}. Your original file was not touched.`, 'ok');
+      } catch (e) {
+        const c = e && e.code;
+        setStatus('saveStatus', c === 'declined' ? 'Cancelled. Nothing was saved.' : c === 'rate_limited' ? 'A save prompt is already open. Try again in a moment.' : 'Saving isn\'t available in this view. Open the page in Safari and try again.', c === 'declined' ? 'warn' : 'bad');
+      }
+      return;
+    }
+    // Opened outside Claude (e.g. a copy of this file in Safari): share sheet first, then a plain download.
+    const file = new File([work], fileName, { type: 'application/octet-stream' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); setStatus('saveStatus', `Shared ${fileName}. Pick "Save to Files" if you haven't.`, 'ok'); return; }
+      catch (e) { if (e && e.name === 'AbortError') { setStatus('saveStatus', 'Cancelled. Nothing was saved.', 'warn'); return; } }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    setStatus('saveStatus', `Downloaded ${fileName} (${countDiff()} bytes changed) to Files > Downloads.`, 'ok');
+  });
+  $('resetBtn').addEventListener('click', () => {
+    work.set(orig); pending.fin = []; pending.players.clear();
+    setStatus('finStatus', ''); setStatus('saveStatus', 'All changes discarded.', 'warn');
+    renderList(); renderEditor(); refreshPending();
+  });
+
+  function setStatus(id, text, cls) { const el = $(id); if (!el) return; el.textContent = text; el.className = 'status ' + (cls || ''); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+})();
+</script>
+<script src="bridge.js"></script>
+</body>
+</html>

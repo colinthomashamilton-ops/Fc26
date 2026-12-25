@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FM Manager Hub</title>
+<meta name="claude:search" content="An all-in-one Football Manager Mobile companion in a dark, club-screen style. Track a squad, read players from screenshots, score them against roles, pick a best XI by role fit with a depth chart, build lineups, plan a counter-tactic and check benchmarks. Open one .fms game save to edit players, scout, bulk edit and change budgets. Also called a save editor, squad manager or role finder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b1220;--panel:#0f1729;--panel2:#15223a;--line:#22304a;
+  --ink:#e7edf7;--mut:#8ea0bf;--acc:#2fd48a;--accd:#163b2d;
+  --ban:#12b4c9;--ban2:#0e8fa0;--warn:#f6c453;--warnbg:#3a2e0a;--bad:#f07a6a;
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#eef2f8;--panel:#ffffff;--panel2:#f2f5fa;--line:#d6deea;
+  --ink:#122036;--mut:#55667f;--acc:#0e9a5c;--accd:#dcf5e8;
+  --ban:#0fa3b7;--ban2:#0b7f8e;--warn:#8a5a00;--warnbg:#fdf1d0;--bad:#b23a2a;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg);color:var(--ink);
+  font:16px/1.45 Barlow,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  display:flex;min-height:100%;overflow-x:clip;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* sidebar */
+nav{
+  width:84px;flex:none;background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:6px;
+}
+nav a{
+  display:flex;flex-direction:column;align-items:center;gap:4px;width:72px;padding:10px 0;
+  border-radius:10px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600;
+}
+nav a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a.on{color:var(--acc);background:var(--accd)}
+nav a:hover{color:var(--ink)}
+
+main{flex:1;display:flex;flex-direction:column;min-height:100vh}
+.top{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top h2{margin:0;font-size:20px;flex:1}
+.btn{
+  background:var(--accd);color:var(--acc);border:1px solid var(--acc);border-radius:8px;
+  padding:9px 14px;font-size:15px;font-weight:600;min-height:44px;
+}
+.btn.sec{background:var(--panel2);color:var(--ink);border-color:var(--line)}
+.btn.bad{background:transparent;color:var(--bad);border-color:var(--bad)}
+.btn.sm{min-height:36px;padding:5px 10px;font-size:14px}
+
+/* banner */
+.ban{background:linear-gradient(135deg,var(--ban),var(--ban2));padding:16px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.crest{width:56px;height:56px;border-radius:10px;background:#7a1f2a;display:grid;place-items:center;flex:none}
+.crest svg{width:34px;height:34px}
+.ban h1{margin:0;font-size:32px;line-height:1.05;color:#fff;font-weight:800}
+.ban .sub{color:#e6fbff;font-size:16px}
+.stats{display:flex;gap:12px;margin-left:auto;flex-wrap:wrap}
+.stat{background:rgba(0,0,0,.25);border-radius:10px;padding:6px 16px;text-align:center;min-width:86px}
+.stat small{display:block;font-size:14px;color:#d7f7fb}
+.stat b{font-size:26px;color:#fff;font-weight:800;line-height:1.1}
+
+section{display:none;padding:16px 18px 40px}
+section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:18px}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+input[type=text],input[type=number],input[type=search],select,textarea{
+  background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:16px;min-height:44px;
+}
+textarea{width:100%;min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:11px 14px;text-align:left;white-space:nowrap;font-size:16px;border-bottom:1px solid var(--line)}
+th{background:var(--panel);color:var(--mut);font-weight:600;cursor:pointer;user-select:none}
+th.s{color:var(--acc)}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--panel2)}
+.badge{border-radius:6px;padding:3px 10px;font-weight:800;display:inline-block;min-width:44px;text-align:center}
+.b1{background:#0f5132;color:#7df2a7}.b2{background:#1a3a2b;color:#8be8b9}.b3{background:#3a3a1a;color:#e8d98b}.b4{background:#3a1a1a;color:#e88b8b}
+.empty{padding:40px 16px;color:var(--mut);text-align:center}
+
+/* player */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px}
+.seg button{border:1px solid var(--line);background:var(--panel2);border-radius:8px;min-height:44px;font-weight:700}
+.seg button.on{background:var(--acc);color:#04130d;border-color:var(--acc)}
+.attrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 16px;margin-top:12px}
+.attrs label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
+.attrs input{width:72px;text-align:center}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.fit{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.fit:first-child{border-top:0}
+.fit .n{font-weight:800;font-size:20px;width:44px;text-align:right}
+.fit .m{flex:1}
+.fit small{color:var(--mut);font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.fit.top .m b{color:var(--acc)}
+
+/* matrix */
+.mx td,.mx th{text-align:center;padding:8px 7px;font-size:15px}
+.mx td:first-child,.mx th:first-child{text-align:left}
+.mx td.best{outline:2px solid var(--acc);outline-offset:-2px;font-weight:800}
+.mx tfoot td{color:var(--mut);font-size:13px}
+.w{color:var(--acc);font-weight:800}
+
+/* tactics */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}
+.tgrid label{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mut)}
+.ci{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.ci:last-child{border-bottom:0}
+.tag{flex:none;font-size:13px;font-weight:700;background:var(--panel2);color:var(--acc);border-radius:6px;padding:4px 8px}
+.ci b{color:var(--acc)}
+.msg{font-size:15px;margin-top:8px;min-height:1.4em}
+.msg.ok{color:var(--acc)}.msg.err{color:var(--bad)}
+
+/* screenshot reader */
+.shot{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:14px;align-items:start}
+.shot img{width:100%;border-radius:8px;border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:14px}
+.chip b{color:var(--acc)}
+@media(max-width:640px){.shot{grid-template-columns:minmax(0,1fr)}}
+
+/* team */
+.pitch{position:relative;width:100%;max-width:560px;aspect-ratio:68/88;margin:0 auto;border-radius:12px;overflow:hidden;
+  background:repeating-linear-gradient(180deg,#1f6b3a 0 11.1%,#23753f 11.1% 22.2%);border:2px solid #4c9a63}
+.pitch .ln{position:absolute;border:2px solid rgba(255,255,255,.35)}
+.pc{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;width:96px;text-align:center;cursor:pointer;background:none;border:0;padding:0;color:#fff}
+.pc .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px;border:2px solid #fff;background:#0b1220;color:#fff}
+.pc .dot.g{background:#0f5132;color:#7df2a7}.pc .dot.a{background:#5a4a0c;color:#ffe08a}.pc .dot.r{background:#5c1a1a;color:#ffb3a8}.pc .dot.e{background:rgba(0,0,0,.35);border-style:dashed}
+.pc .nm{font-size:13px;font-weight:700;line-height:1.1;text-shadow:0 1px 2px #000;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .rl{font-size:12px;opacity:.85;text-shadow:0 1px 2px #000}
+.pc.pin .dot{box-shadow:0 0 0 3px var(--acc)}
+.flag{display:inline-block;white-space:nowrap;font-size:13px;font-weight:700;border-radius:5px;padding:1px 6px;margin-top:4px}
+.xi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px}
+@media(max-width:1300px){.xi{grid-template-columns:minmax(0,1fr)}}
+.flag.r{background:#3a1a1a;color:#f0a39a}.flag.a{background:#3a3a1a;color:#e8d98b}
+.dep td,.dep th{padding:8px 8px;font-size:15px;white-space:normal;vertical-align:top}
+.dep select{min-height:38px;padding:4px 6px;font-size:15px;max-width:190px}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.kpi b{display:block;font-size:26px;line-height:1.1}
+.kpi small{color:var(--mut);font-size:14px}
+
+html{scroll-padding-bottom:84px}
+/* sub-tabs and tools */
+.top,.ban,.gbar,nav{flex-shrink:0}
+.subs{flex:none;display:flex;gap:6px;padding:8px 18px;border-bottom:1px solid var(--line);overflow-x:auto}
+.subs:empty{display:none}
+.subs a{flex:none;color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;padding:10px 14px;border-radius:8px;min-height:44px}
+.subs a.on{color:var(--acc);background:var(--accd)}
+[hidden]{display:none!important}
+.gbar{display:flex;align-items:center;gap:10px;padding:8px 18px;border-bottom:1px solid var(--line)}
+.gbar span{flex:1}
+.gbar label{flex:none;cursor:pointer}
+.gbar label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.fms{cursor:pointer;position:relative}.fms:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.fmsmsg{display:flex;flex:none;align-items:center;gap:12px;padding:10px 18px;background:var(--panel2);font-size:15px}
+.fmsmsg.err{color:var(--bad)}
+body.tool .fmsmsg{display:none}
+.crest b{color:#fff;font-size:20px;font-weight:800}
+#gFile,#sqFile{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+#tools,#frames{flex:1;display:flex;flex-direction:column;min-height:0}
+#frames iframe{flex:1;width:100%;border:0;background:var(--bg)}
+html{height:auto}
+body{height:auto;min-height:100vh;min-height:100dvh}
+body.tool{height:100vh;height:100dvh;overflow:hidden}
+body.tool main{min-height:0}
+body.tool .ban,body.tool .top{display:none}
+
+@media(max-width:640px){
+  .subs,.gbar{padding-inline:12px}
+  .subs a{padding-inline:11px}
+  body{flex-direction:column}
+  nav{order:2;position:sticky;bottom:0;width:100%;flex-direction:row;justify-content:space-around;padding:4px 0 calc(4px + env(safe-area-inset-bottom,0px));border-right:0;border-top:1px solid var(--line);z-index:5}
+  nav a{width:auto;flex:1}
+  main{min-height:auto;flex:1 0 auto}
+  body.tool main{flex:1 1 0}
+  .ban h1{font-size:26px}
+  .stats{margin-left:0}
+  section{padding:12px 12px 30px}
+  th,td{padding:9px 10px;font-size:15px}
+  .pc{width:76px}.pc .dot{width:36px;height:36px;font-size:15px}.pc .nm{font-size:12px;max-width:76px}.pc .rl{font-size:11px}
+  .dep thead{display:none}
+  .dep tr{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .dep td{border:0;padding:0}.dep td:first-child{grid-row:span 3}
+  .dep select{max-width:100%;width:100%}
+}
+@media(prefers-reduced-motion:no-preference){nav a,.btn{transition:background .15s,color .15s}}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <a href="#squad" data-g="squad"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>Squad</a>
+  <a href="#roles" data-g="roles"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Roles</a>
+  <a href="#tactics" data-g="tactics"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/></svg>Tactics</a>
+  <a href="#editor" data-g="game"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Game save</a>
+  <a href="#save" data-g="save"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>Backup</a>
+</nav>
+
+<main>
+  <div class="top">
+    <h2 id="viewTitle">Squad</h2>
+    <label class="btn fms">Open .fms save<input type="file" id="sqFile"></label>
+    <button class="btn sec" id="qImport">Import squad</button>
+    <button class="btn sec" id="qExport">Export backup</button>
+  </div>
+
+  <div class="subs" id="subs"></div>
+
+  <div class="fmsmsg" id="fmsMsg" role="status" hidden><span></span><button class="btn sec sm" id="fmsUndo" hidden>Undo</button></div>
+
+  <div class="ban">
+    <div class="crest" id="crest"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z" fill="#fff"/><path d="M12 4.5 6 7v4c0 3.8 2.6 7 6 8.6z" fill="#c8102e"/></svg></div>
+    <div>
+      <h1 id="clubName">Club</h1>
+      <div class="sub" id="clubSub"></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><small id="stRepL">Reputation</small><b id="stRep">–</b></div>
+      <div class="stat"><small>Players</small><b id="stPl">0</b></div>
+      <div class="stat"><small>Avg CA</small><b id="stCa">–</b></div>
+    </div>
+  </div>
+
+  <!-- SQUAD -->
+  <section id="v-squad">
+    <div class="row" style="margin-bottom:12px">
+      <input type="search" id="sqSearch" placeholder="Search players" style="flex:1;max-width:360px">
+      <button class="btn sec" id="sqAdd">Add player</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="scroll" id="sqTable"></div>
+    </div>
+    <div class="mut" id="sqNote"></div>
+  </section>
+
+  <!-- PLAYER -->
+  <section id="v-player">
+    <div class="row" style="margin-bottom:12px">
+      <select id="plPick" style="flex:1;max-width:360px"></select>
+      <button class="btn sec" id="plNew">New player</button>
+      <button class="btn bad" id="plDel">Delete player</button>
+      <button class="btn" id="plShot" hidden>Read from screenshot</button>
+      <input type="file" id="plShotFile" accept="image/png,image/jpeg,image/webp" multiple hidden>
+    </div>
+    <div id="plShotBox"></div>
+    <div id="plBody"></div>
+  </section>
+
+  <!-- ROLES -->
+  <section id="v-roles">
+    <div class="warn">Role scores are an estimate. The weights are an approximation of each role, not the game's own formula.</div>
+    <div class="card">
+      <h3>Squad matrix</h3>
+      <div class="mut" style="margin-bottom:8px">Tap a role to sort. Outlined = that player's best role. * = some of that role's attributes are blank. Dash = under half entered. Tap a name to edit the player.</div>
+      <div class="scroll" id="mxOut"></div>
+      <div class="scroll" id="mxGk" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <h3>Head to head</h3>
+      <div class="row"><select id="hA" style="flex:1"></select><select id="hB" style="flex:1"></select></div>
+      <div class="scroll" id="hx" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section id="v-team">
+    <div class="row" style="margin-bottom:12px">
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)">Formation <select id="xiForm"></select></label>
+      <label class="row" style="gap:6px"><input type="checkbox" id="xiNat"> Only use players in their listed positions</label>
+      <button class="btn sec sm" id="xiClear">Clear picks</button>
+    </div>
+    <div class="kpis" id="xiKpi"></div>
+    <div class="xi">
+      <div class="card"><div class="pitch" id="xiPitch"></div>
+        <div class="mut" style="margin-top:8px">Tap a player to jump to their row below. A green ring means you picked that player yourself.</div></div>
+      <div class="card">
+        <h3>Depth chart</h3>
+        <div class="mut" style="margin-bottom:6px">Change a slot's role, or pick the starter yourself; the rest of the team re-picks around your choice. Backups are the best players not in the XI.</div>
+        <div class="scroll" id="xiDepth"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TACTICS -->
+  <section id="v-tactics">
+    <p class="mut" style="margin-top:0">Set the opponent's instructions from your scout report. Your recommended counter builds below.</p>
+    <div class="tgrid" id="tGrid"></div>
+    <div class="card">
+      <h3>Your counter-tactic</h3>
+      <div id="tOut"></div>
+    </div>
+    <button class="btn sec" id="tReset">Reset all</button>
+  </section>
+
+  <!-- SAVE -->
+  <section id="v-save">
+    <div class="two">
+      <div>
+        <div class="card">
+          <h3>Load a save or squad export</h3>
+          <p class="mut" style="margin-top:0">Choose a <b>.json</b> save made by this hub, or a squad view exported from the game as <b>.csv</b>, <b>.html</b> or <b>.txt</b>. You can also paste a table copied from a spreadsheet (first row = column headers). Columns named after attributes, such as Pace or Tackling, fill in each player's attributes.</p>
+          <input type="file" id="imFile" accept=".json,.csv,.html,.htm,.txt" style="min-height:44px">
+          <textarea id="imPaste" placeholder="Name	Position	Age	CA	PA	Pace	Tackling" style="margin-top:10px"></textarea>
+          <div class="row" style="margin-top:10px">
+            <label class="row" style="gap:6px"><input type="radio" name="imMode" id="imMerge" value="merge" checked> Merge with my squad (match by name)</label>
+            <label class="row" style="gap:6px"><input type="radio" name="imMode" id="imReplace" value="replace"> Replace my squad</label>
+          </div>
+          <div class="row" style="margin-top:10px"><button class="btn" id="imLoad">Load pasted data</button></div>
+          <div class="msg" id="imMsg"></div>
+        </div>
+        <div class="card" id="sqShotCard" hidden>
+          <h3>Read squad from screenshots</h3>
+          <p class="mut" style="margin-top:0">For FM Mobile, which can't export: screenshot your squad list (scroll and take several if needed) and pick them all at once. Claude reads the table; you check it before anything is loaded. Uses your Claude usage.</p>
+          <div class="row"><button class="btn" id="sqShot">Choose squad screenshots</button><input type="file" id="sqShotFile" accept="image/png,image/jpeg,image/webp" multiple hidden></div>
+          <div id="sqShotBox"></div>
+        </div>
+        <div class="card">
+          <h3>Export everything</h3>
+          <p class="mut" style="margin-top:0">One file holds your club, squad, attributes, tactics, Best XI picks and lineups. Load it here later, or on another device, to carry on.</p>
+          <div class="row">
+            <button class="btn" id="exDl">Download save file</button>
+            <button class="btn sec" id="exCopy">Copy save to clipboard</button>
+            <button class="btn sec" id="exCsv">Download squad as CSV</button>
+          </div>
+          <div class="msg" id="exMsg"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>Club details</h3>
+          <div class="fields">
+            <label class="f">Club name<input type="text" id="cName"></label>
+            <label class="f">Country and league<input type="text" id="cSub"></label>
+            <label class="f">Reputation<input type="text" id="cRep" inputmode="numeric"></label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>About game save files</h3>
+          <p class="mut" style="margin:0">Mobile <b>.fms</b> saves open under <a href="#editor" style="color:var(--acc)">Game save</a>, where you can edit and scout. Opening one also fills the Squad list with your team.</p>
+        </div>
+        <div class="card">
+          <h3>Start over</h3>
+          <p class="mut" style="margin-top:0">Clears your squad list, attributes and tactics in this browser and restores the sample club.</p>
+          <button class="btn bad" id="reset">Reset to sample</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- TOOLS: each is its own file in tools/, opened on first use and kept open -->
+  <div id="tools" hidden>
+    <div class="gbar" id="gbar">
+      <label class="btn" id="gPick">Open .fms save<input type="file" id="gFile"></label>
+      <span id="gMsg" class="mut" role="status">Open your save once and all four tools here use it.</span>
+      <button class="btn sec sm" id="gUse" hidden>Load latest</button>
+    </div>
+    <div id="frames"></div>
+  </div>
+</main>
+
+<script>
+{
+// ---------- constants ----------
+const KEY = 'fm-hub-v1';
+const VIEWS = {squad:'Squad', player:'Player', roles:'Role finder', tactics:'Tactical counter-planner', team:'Best XI', save:'Backup & import',
+  lineups:'Lineups', benchmarks:'Benchmarks', editor:'Save editor', scouting:'Scouting', bulk:'Bulk edit', budgets:'Budgets'};
+const GROUPS = {
+  squad:[['squad','Squad list'],['player','Player']],
+  roles:[['roles','Role finder'],['benchmarks','Benchmarks']],
+  tactics:[['tactics','Counter-planner'],['team','Best XI'],['lineups','Lineup builder']],
+  game:[['editor','Save editor'],['scouting','Scouting'],['bulk','Bulk edit'],['budgets','Budgets']],
+  save:[['save','Backup']]
+};
+const TOOLS = ['lineups','benchmarks','editor','scouting','bulk','budgets'];
+const GAME = ['editor','scouting','bulk','budgets'];
+const OUT = ['Aerial','Crossing','Dribbling','Passing','Shooting','Tackling','Technique','Aggression','Creativity','Decisions','Leadership','Movement','Positioning','Teamwork','Pace','Stamina','Strength'];
+const GK  = ['Aerial','Agility','Communication','Handling','Kicking','Reflexes','Technique','Aggression','Creativity','Decisions','Leadership','Throwing','Positioning','Teamwork','Pace','Stamina','Strength'];
+const ALLA = [...new Set([...OUT, ...GK])];
+const AB3 = {aer:'Aerial',cro:'Crossing',dri:'Dribbling',pas:'Passing',sho:'Shooting',tac:'Tackling',tec:'Technique',agg:'Aggression',cre:'Creativity',dec:'Decisions',lea:'Leadership',mov:'Movement',pos:'Positioning',tea:'Teamwork',pac:'Pace',sta:'Stamina',str:'Strength',agi:'Agility',com:'Communication',han:'Handling',kic:'Kicking',ref:'Reflexes',thr:'Throwing'};
+
+const mk = (n, ab, s) => { const w = {}; s.split(' ').forEach(t => { w[AB3[t.slice(0,3)]] = +t[3]; }); return {n, ab, w}; };
+const ROLES_OUT = [
+  mk('Central Defender','CD','aer3 tac3 pos3 str3 dec2 agg2 lea1 pac1 tea1'),
+  mk('Ball-Playing Defender','BPD','tac3 pos3 pas3 dec3 tec2 aer2 str2 cre1 pac1'),
+  mk('Full-Back','FB','tac3 pos3 pac2 sta3 cro2 tea2 dec2 mov1'),
+  mk('Wing-Back','WB','sta3 pac3 cro3 dri2 tac2 mov2 tea2 dec1'),
+  mk('Inverted Wing-Back','IWB','pac3 pas3 dec3 tac3 pos3 tec2 dri2 sta2 mov2 tea2 cre1'),
+  mk('Defensive Midfielder','DM','tac3 pos3 dec3 tea2 sta2 agg2 pas1 str1'),
+  mk('Deep-Lying Playmaker','DLP','pas3 cre3 dec3 tec3 pos2 tea2'),
+  mk('Central Midfielder','CM','pas3 dec2 tea2 sta2 tec2 tac1 cre1 mov1'),
+  mk('Box-to-Box Midfielder','B2B','sta3 tac2 pas2 dec2 tea2 mov2 str2 sho1 agg1 pac1'),
+  mk('Advanced Playmaker','AP','pas3 cre3 tec3 dec3 dri2 mov2 sho1'),
+  mk('Attacking Midfielder','AM','cre3 pas3 tec2 mov2 sho2 dri2 dec1'),
+  mk('Trequartista','TQ','cre3 dri3 tec3 pas2 sho2 mov2'),
+  mk('Winger','W','pac3 dri3 cro3 tec2 sta2 mov2 cre1'),
+  mk('Inside Forward','IF','pac3 dri3 sho3 mov3 tec2 dec2 cre1'),
+  mk('Poacher','PCH','sho3 mov3 dec3 pac2 tec1'),
+  mk('Target Forward','TF','aer3 str3 sho2 mov2 agg1 tea1 dec1'),
+  mk('Complete Forward','CF','sho3 mov2 dri2 pas2 str2 pac2 tec2 aer2 dec2 cre1'),
+  mk('Pressing Forward','PF','sta3 agg3 pac2 sho2 tea2 mov2 dec2 str1')
+];
+const ROLES_GK = [
+  mk('Goalkeeper','GK','han3 ref3 aer2 agi2 com2 pos2 dec2 lea1 str1'),
+  mk('Sweeper Keeper','SK','kic3 ref3 thr2 han2 pac2 dec2 pos2 agi2 tec1 com1 aer1')
+];
+
+const EXAMPLES = {
+  out: [
+    ['Mbappé',{Aerial:9,Aggression:6,Pace:19,Crossing:14,Creativity:17,Stamina:15,Dribbling:20,Decisions:18,Strength:12,Passing:18,Leadership:13,Shooting:20,Movement:20,Tackling:10,Positioning:10,Technique:18,Teamwork:10}],
+    ['Hegland',{Aerial:11,Crossing:14,Dribbling:12,Passing:15,Shooting:12,Tackling:6,Technique:14,Aggression:12,Creativity:14,Decisions:13,Leadership:7,Movement:13,Positioning:11,Teamwork:12,Pace:12,Stamina:14,Strength:10}],
+    ['Larsson',{Aerial:11,Crossing:11,Dribbling:10,Passing:11,Shooting:9,Tackling:12,Technique:12,Aggression:10,Creativity:8,Decisions:12,Leadership:6,Movement:10,Positioning:10,Teamwork:14,Pace:12,Stamina:14,Strength:9}],
+    ['Martin',{Aerial:8,Crossing:8,Dribbling:7,Passing:8,Shooting:4,Tackling:8,Technique:8,Aggression:9,Creativity:5,Decisions:10,Leadership:6,Movement:7,Positioning:11,Teamwork:11,Pace:11,Stamina:15,Strength:7}]
+  ],
+  gk: [
+    ['Pickford',{Aerial:10,Agility:12,Communication:8,Handling:10,Kicking:9,Reflexes:12,Technique:1,Aggression:9,Creativity:3,Decisions:12,Leadership:8,Throwing:3,Positioning:9,Teamwork:5,Pace:10,Stamina:4,Strength:11}],
+    ['Rinne',{Aerial:12,Agility:10,Communication:12,Handling:12,Kicking:15,Reflexes:12,Technique:11,Aggression:10,Creativity:11,Decisions:12,Leadership:12,Throwing:10,Positioning:11,Teamwork:11,Pace:12,Stamina:13,Strength:12}]
+  ]
+};
+
+const TFIELDS = [
+  {k:'mentality', l:'Team mentality', o:['Contain','Defensive','Counter','Balanced','Control','Attacking','Overload'], c:{
+    Contain:['Mentality','Go <b>Attacking or Control</b> and push Width to Wide. A Contain side invites pressure, so commit numbers and overload them.'],
+    Defensive:['Mentality','Use <b>Control or Attacking</b> with Wide width. They will sit off you, so patient possession and stretching the pitch breaks them down.'],
+    Counter:['Mentality','Stay at <b>Control</b>, not Attacking. Do not overcommit bodies forward or you will get hit on the break. Keep a spare man at the back.'],
+    Balanced:['Mentality','Match with <b>Control or Attacking</b> depending on your squad quality. No major structural exploit here, so lean on your strengths.'],
+    Control:['Mentality','Mirror with <b>Balanced or Control</b>. It becomes a tight midfield battle where individual quality decides it.'],
+    Attacking:['Mentality','Drop to <b>Counter or Defensive</b> with a Deep or Balanced line. Let them commit bodies forward, then hit the space they leave behind.'],
+    Overload:['Mentality','Sit at <b>Counter</b> with a Deep line. They are throwing everyone forward, so soak up pressure and break at pace.']}},
+  {k:'tempo', l:'Passing tempo', o:['Slow','Normal','Fast'], c:{
+    Slow:['Tempo','Raise your tempo to <b>Normal or Fast</b> and push Closing Down higher. Press them before they can pick their passes.'],
+    Normal:['Tempo','No major tempo change needed. Match at <b>Normal</b> and focus on other exploits such as width and line height.'],
+    Fast:['Tempo','Slow your own tempo slightly and keep a <b>compact defensive shape</b>. Let them tire passing into you, then hit on the transition.']}},
+  {k:'width', l:'Width', o:['Narrow','Balanced','Wide'], c:{
+    Narrow:['Width','Go <b>Wide</b> yourself. The flanks are underloaded once their wide players tuck in, so overlap your full-backs into the space.'],
+    Balanced:['Width','No major width exploit. Set your own width around your wide players\' quality.'],
+    Wide:['Width','Go <b>Narrow or Balanced</b> and make sure full-backs track their wide runners. Staying compact forces low-percentage crosses.']}},
+  {k:'defline', l:'Defensive line', o:['Deep','Balanced','High'], c:{
+    Deep:['Final third','Favour <b>Work Ball Into Box and Short passing</b>. Avoid long shots and hopeful crosses into a packed box; break a low block with patience.'],
+    Balanced:['Final third','Blend some direct balls in behind with patient build-up, depending on the space on offer.'],
+    High:['Final third','Use <b>Through Balls and Run At Defence</b> with a pacey forward to exploit the space behind a high line.']}},
+  {k:'closing', l:'Closing down', o:['Sit Back','Own Half','All Over'], c:{
+    'Sit Back':['Build-up','Build patiently in your own half, <b>they will not press you there</b>, then raise the tempo past halfway.'],
+    'Own Half':['Build-up','Play calmly out from the back. Pressure picks up once you cross <b>the halfway line</b>, so have a plan to break lines there.'],
+    'All Over':['Build-up','Use <b>quicker passing out from the back</b>, or bypass the press with more direct balls. Avoid intricate short passing under heavy pressure.']}},
+  {k:'tackling', l:'Tackling', o:['Cautious','Normal','Committed'], c:{
+    Cautious:['Risk','More <b>dribbling and running at defence</b> is lower risk here, since they will not commit to tackles.'],
+    Normal:['Risk','No major change. Standard risk in possession applies.'],
+    Committed:['Risk','Expect fouls. Use <b>pace and movement to draw fouls in dangerous areas</b> and send your best header to attack set pieces.']}},
+  {k:'offside', l:'Offside trap', o:['No','Yes'], c:{
+    No:['Timing','Play <b>early, well-timed through balls</b>. There is no offside risk, so send runners in behind often.'],
+    Yes:['Timing','<b>Time runs late</b> or play balls to feet rather than in behind, to avoid being caught offside repeatedly.']}},
+  {k:'passing', l:'Passing style', o:['Short','Mixed','Direct','Long'], c:{
+    Short:['Pressing','Stand off slightly and <b>cut central passing lanes</b> rather than pressing the ball-carrier directly.'],
+    Mixed:['Pressing','Use a balanced press. Show them onto their weaker side and intercept when you can.'],
+    Direct:['Pressing','Press their keeper and defenders <b>higher</b> to force longer, less accurate passes, and win the second ball in midfield.'],
+    Long:['Pressing','Press their keeper and defenders <b>higher</b> to force longer, less accurate passes, and win the second ball in midfield.']}}
+];
+
+const SAMPLE = () => ({
+  app:'fm-hub', v:1,
+  club:{name:'West Ham United', sub:'England · Sky Bet Championship', rep:'6,567'},
+  cols:['Name','Position','Age','Nationality','CA','PA','Contract expires'],
+  players:[
+    ['Jarrod Bowen','AM (RL), ST','30','England','153','160','30.06.2030'],
+    ['Divine Mukasa','M (C), AM (C)','19','England','144','162','30.06.2030'],
+    ['Pablo Torre','M (C), AM (LC)','23','Spain','144','157','29.06.2031'],
+    ['Kyle Walker-Peters','D (RL), WB (R)','29','England','142','150','30.06.2028'],
+    ['Kaiki','D (L), WB (L)','23','Brazil','141','143','31.12.2027'],
+    ['Edson Álvarez','DM','29','Mexico','140','155','30.06.2028'],
+    ['Mads Hermansen','GK','26','Denmark','138','145','30.06.2030'],
+    ['Adam Aznou','D (L), WB (L)','','','','','']
+  ].map((r,i) => {
+    const d = {}; ['Name','Position','Age','Nationality','CA','PA','Contract expires'].forEach((c,j) => d[c] = r[j]);
+    const p = {id:'p'+(i+1), d, gk:r[1]==='GK', a:{}};
+    if (r[0]==='Adam Aznou') p.a = {Aerial:8,Crossing:15,Dribbling:16,Passing:12,Shooting:8,Tackling:13,Technique:16,Aggression:13,Creativity:11,Decisions:14,Leadership:10,Movement:14,Positioning:11,Teamwork:13,Pace:16,Stamina:15,Strength:7};
+    return p;
+  }),
+  tactics:{}, sel:'p1'
+});
+
+// ---------- state ----------
+let S, sortCol = null, sortDir = -1, mxSort = -1, dl = null;
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const isNum = v => v !== '' && v != null && isFinite(String(v).replace(/,/g,''));
+const num = v => parseFloat(String(v).replace(/,/g,''));
+
+function persist(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function valid(o){ return o && o.app === 'fm-hub' && Array.isArray(o.players) && Array.isArray(o.cols); }
+function normalise(o){
+  o.club = Object.assign({name:'My club', sub:'', rep:''}, o.club || {});
+  o.tactics = o.tactics || {};
+  o.xi = Object.assign({f:'4-3-3', roles:{}, pins:{}, nat:false}, o.xi || {});
+  o.players.forEach(p => { p.id = p.id || uid(); p.d = p.d || {}; p.a = p.a || {}; p.gk = !!p.gk; });
+  if (!o.cols.length) o.cols = ['Name'];
+  return o;
+}
+
+// column helpers
+const findCol = names => S.cols.find(c => names.includes(c.trim().toLowerCase()));
+const nameCol = () => findCol(['name','player','player name']) || S.cols[0];
+const caCol = () => findCol(['ca','current ability']);
+const posCol = () => findCol(['position','positions','pos','position(s)','best pos']);
+const pName = p => (p.d[nameCol()] || '').trim() || 'Unnamed player';
+const sel = () => S.players.find(p => p.id === S.sel) || S.players[0];
+
+// ---------- scoring ----------
+function score(a, r){
+  let s = 0, t = 0, tw = 0, full = true;
+  for (const k in r.w){ tw += r.w[k]; if (a[k] != null){ s += r.w[k]*a[k]; t += r.w[k]*20; } else full = false; }
+  if (!t) return null;
+  const cov = t/20/tw;
+  return cov >= .5 ? {p:Math.round(s/t*100), full} : null;
+}
+const rolesFor = p => p.gk ? ROLES_GK : ROLES_OUT;
+function best(p){
+  let b = null;
+  rolesFor(p).forEach(r => { const x = score(p.a, r); if (x && (!b || x.p > b.p)) b = {r, p:x.p, full:x.full}; });
+  return b;
+}
+const verdict = x => x>=80?'Excellent fit':x>=70?'Good fit':x>=60?'Playable':x>=50?'Weak':'Unsuitable';
+function badgeCls(col, v){
+  const c = col.toLowerCase();
+  if (c !== 'ca' && c !== 'pa' && !c.includes('rating') && c !== 'fit') return 'b2';
+  const n = num(v);
+  if (c === 'fit') return n>=75?'b1':n>=65?'b2':n>=55?'b3':'b4';
+  return n>=150?'b1':n>=130?'b2':n>=100?'b3':'b4';
+}
+
+// ---------- header ----------
+const CREST = $('crest').innerHTML;
+function header(){
+  $('clubName').textContent = S.club.name || 'My club';
+  $('clubSub').textContent = S.club.sub || '';
+  $('crest').innerHTML = S.club.code ? '<b>' + esc(S.club.code) + '</b>' : CREST;
+  $('stPl').textContent = S.players.length;
+  const cc = caCol();
+  const cas = cc ? S.players.map(p => p.d[cc]).filter(isNum).map(num) : [];
+  $('stCa').textContent = cas.length ? Math.round(cas.reduce((a,b)=>a+b,0)/cas.length) : '–';
+  // No reputation known (a squad read from a save): show the average of the best eleven instead.
+  const top = cas.slice().sort((a,b) => b-a).slice(0,11), rep = S.club.rep;
+  $('stRepL').textContent = rep || !top.length ? 'Reputation' : 'Top 11 CA';
+  $('stRep').textContent = rep || (top.length ? Math.round(top.reduce((a,b)=>a+b,0)/top.length) : '–');
+}
+
+// ---------- squad ----------
+function squad(){
+  const q = $('sqSearch').value.trim().toLowerCase();
+  let list = S.players.filter(p => !q || Object.values(p.d).join(' ').toLowerCase().includes(q));
+  const cols = [...S.cols, 'Best role', 'Fit'];
+  const numeric = new Set(S.cols.filter(c => { const v = S.players.map(p => p.d[c]).filter(x => x !== '' && x != null); return v.length && v.every(isNum); }));
+  numeric.add('Fit');
+  const val = (p, c) => { if (c === 'Best role'){ const b = best(p); return b ? b.r.n : ''; } if (c === 'Fit'){ const b = best(p); return b ? b.p : ''; } return p.d[c] ?? ''; };
+  if (sortCol && cols.includes(sortCol)){
+    list = list.slice().sort((a,b) => {
+      const x = val(a, sortCol), y = val(b, sortCol);
+      if (numeric.has(sortCol)) return ((isNum(x)?num(x):-1e9) - (isNum(y)?num(y):-1e9)) * sortDir;
+      return String(x).localeCompare(String(y)) * sortDir;
+    });
+  }
+  if (!S.players.length){ $('sqTable').innerHTML = '<div class="empty">No players yet. Use Import squad, or Add player.</div>'; $('sqNote').textContent=''; return; }
+  $('sqTable').innerHTML = '<table><thead><tr>' + cols.map(c => `<th data-c="${esc(c)}" class="${c===sortCol?'s':''}">${esc(c)}${c===sortCol?(sortDir>0?' ▲':' ▼'):''}</th>`).join('') + '</tr></thead><tbody>' +
+    list.map(p => '<tr data-id="' + esc(p.id) + '">' + cols.map(c => {
+      const v = val(p, c);
+      if (numeric.has(c) && v !== '' ) return `<td><span class="badge ${badgeCls(c, v)}">${esc(v)}</span></td>`;
+      if (c === 'Best role' && v) { const b = best(p); return `<td>${esc(v)}${b.full?'':' *'}</td>`; }
+      return `<td>${esc(v)}</td>`;
+    }).join('') + '</tr>').join('') + '</tbody></table>';
+  const noAttr = S.players.filter(p => !Object.keys(p.a).length).length;
+  $('sqNote').textContent = noAttr ? `${noAttr} of ${S.players.length} players have no attributes yet. Tap a player to add them and see their best role.` : '';
+}
+$('sqTable').addEventListener('click', e => {
+  const th = e.target.closest('th');
+  if (th){ const c = th.dataset.c; if (sortCol === c) sortDir *= -1; else { sortCol = c; sortDir = -1; } squad(); return; }
+  const tr = e.target.closest('tr[data-id]');
+  if (tr){ S.sel = tr.dataset.id; persist(); location.hash = 'player'; }
+});
+$('sqSearch').addEventListener('input', squad);
+function addPlayer(){
+  const d = {}; S.cols.forEach(c => d[c] = '');
+  d[nameCol()] = 'New player';
+  const p = {id:uid(), d, gk:false, a:{}};
+  S.players.push(p); S.sel = p.id; persist(); render();
+  location.hash = 'player';
+  setTimeout(() => { const i = $('pf-0'); if (i){ i.focus(); i.select(); } }, 50);
+}
+$('sqAdd').addEventListener('click', addPlayer);
+$('plNew').addEventListener('click', addPlayer);
+
+// ---------- player ----------
+function player(){
+  const p = sel();
+  $('plPick').innerHTML = S.players.map(x => `<option value="${esc(x.id)}"${p&&x.id===p.id?' selected':''}>${esc(pName(x))}</option>`).join('');
+  $('plDel').style.display = p ? '' : 'none';
+  if (!p){ $('plBody').innerHTML = '<div class="empty">No players yet. Tap New player.</div>'; return; }
+  const names = p.gk ? GK : OUT, ex = EXAMPLES[p.gk ? 'gk' : 'out'];
+  const n = names.filter(k => p.a[k] != null).length;
+  $('plBody').innerHTML = `
+  <div class="two">
+    <div>
+      <div class="card">
+        <h3>Details</h3>
+        <div class="fields">${S.cols.map((c,i) => `<label class="f">${esc(c)}<input type="text" id="pf-${i}" data-c="${esc(c)}" value="${esc(p.d[c] ?? '')}"></label>`).join('')}</div>
+      </div>
+      <div class="card">
+        <h3>Attributes <span class="mut" style="font-weight:400">${n}/${names.length} entered</span></h3>
+        <div class="seg"><button id="plOut" class="${p.gk?'':'on'}">Outfield player</button><button id="plGk" class="${p.gk?'on':''}">Goalkeeper</button></div>
+        <div class="row" style="margin-top:10px;gap:6px">${ex.map((e,i) => `<button class="btn sec sm" data-ex="${i}">Fill: ${esc(e[0])}</button>`).join('')}<button class="btn sec sm" id="plClr">Clear attributes</button></div>
+        <div class="attrs">${names.map(k => `<label>${k}<input type="number" inputmode="numeric" min="1" max="20" id="pa-${k}" data-k="${k}" value="${p.a[k] ?? ''}" placeholder="–"></label>`).join('')}</div>
+        <div class="mut" style="margin-top:8px">Values 1 to 20, as shown on the player's attribute page. Blank is fine; roles with under half their attributes are hidden.</div>
+      </div>
+    </div>
+    <div class="card"><h3>Role fit</h3><div id="plFit"></div></div>
+  </div>`;
+  fit();
+}
+function fit(){
+  const p = sel(); if (!p) return;
+  const list = rolesFor(p).map(r => ({r, x:score(p.a, r)})).filter(o => o.x).sort((a,b) => b.x.p - a.x.p);
+  $('plFit').innerHTML = list.length ? list.map((o,i) => `<div class="fit${i<3?' top':''}"><div class="n">${o.x.p}</div><div class="m"><b>${esc(o.r.n)}${o.x.full?'':' *'}</b> <small>${verdict(o.x.p)}${o.x.full?'':' · provisional'}</small><div class="bar"><i style="width:${o.x.p}%"></i></div></div></div>`).join('')
+    : '<div class="mut">Enter attributes, or tap a Fill example, to see how this player fits each role.</div>';
+}
+$('plPick').addEventListener('change', e => { S.sel = e.target.value; persist(); player(); });
+$('plDel').addEventListener('click', () => {
+  const b = $('plDel');
+  if (b.dataset.arm !== '1'){ b.dataset.arm = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { b.dataset.arm=''; b.textContent='Delete player'; }, 3000); return; }
+  b.dataset.arm=''; b.textContent='Delete player';
+  S.players = S.players.filter(p => p.id !== S.sel); S.sel = S.players[0]?.id; persist(); render();
+});
+$('plBody').addEventListener('input', e => {
+  const p = sel(), t = e.target;
+  if (t.dataset.c != null){ p.d[t.dataset.c] = t.value; if (t.dataset.c === nameCol()) { const o = $('plPick').selectedOptions[0]; if (o) o.textContent = pName(p); } persist(); header(); return; }
+  if (t.dataset.k){
+    if (t.value === '') delete p.a[t.dataset.k];
+    else { const v = Math.round(Number(t.value)); if (isFinite(v)) p.a[t.dataset.k] = Math.min(20, Math.max(1, v)); }
+    persist(); fit();
+    const names = p.gk ? GK : OUT;
+    const h = t.closest('.card').querySelector('h3 .mut'); if (h) h.textContent = `${names.filter(k => p.a[k] != null).length}/${names.length} entered`;
+  }
+});
+$('plBody').addEventListener('change', e => { if (e.target.dataset.k) { const p = sel(); e.target.value = p.a[e.target.dataset.k] ?? ''; } });
+$('plBody').addEventListener('click', e => {
+  const p = sel(), t = e.target;
+  if (t.id === 'plOut' || t.id === 'plGk'){ p.gk = t.id === 'plGk'; persist(); player(); }
+  else if (t.id === 'plClr'){ p.a = {}; persist(); player(); }
+  else if (t.dataset.ex != null){ p.a = Object.assign({}, EXAMPLES[p.gk?'gk':'out'][+t.dataset.ex][1]); persist(); player(); }
+});
+
+// ---------- roles ----------
+function short(n){ const w = n.trim().split(/\s+/); return w[w.length-1].slice(0,10); }
+function matrix(el, roles, players, sortable){
+  if (!players.length){ el.innerHTML = roles === ROLES_GK ? '' : '<div class="mut">No outfield players with attributes yet. Add attributes on the Player tab.</div>'; return; }
+  const rows = players.map(p => { const s = roles.map(r => score(p.a, r)); let b = -1; s.forEach((x,i) => { if (x && (b<0 || x.p > s[b].p)) b = i; }); return {p, s, b}; });
+  const key = r => sortable && mxSort >= 0 ? (r.s[mxSort]?.p ?? -1) : (r.b < 0 ? -1 : r.s[r.b].p);
+  rows.sort((x,y) => key(y) - key(x));
+  el.innerHTML = '<table class="mx"><thead><tr><th>' + (roles === ROLES_GK ? 'Goalkeeper' : 'Player') + '</th>' +
+    roles.map((r,i) => `<th title="${esc(r.n)}" data-i="${sortable?i:''}" class="${sortable&&i===mxSort?'s':''}">${r.ab}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr data-id="${esc(r.p.id)}"><td><b>${esc(pName(r.p))}</b></td>` + r.s.map((x,i) => x == null ? '<td class="mut">–</td>' :
+      `<td class="${i===r.b?'best':''}" style="background:rgba(46,180,110,${Math.min(.8, Math.max(0,(x.p-40)/50)*.8).toFixed(2)})${x.full?'':';font-style:italic'}">${x.p}${x.full?'':'*'}</td>`).join('') + '</tr>').join('') +
+    '</tbody><tfoot><tr><td>Best</td>' + roles.map((r,i) => { let t = null, bs = -1; rows.forEach(x => { if (x.s[i] && x.s[i].p > bs){ bs = x.s[i].p; t = x.p; } }); return `<td>${t ? esc(short(pName(t))) : '–'}</td>`; }).join('') + '</tr></tfoot></table>';
+}
+let hA = null, hB = null;
+function roles(){
+  const withA = S.players.filter(p => Object.keys(p.a).length);
+  matrix($('mxOut'), ROLES_OUT, withA.filter(p => !p.gk), true);
+  matrix($('mxGk'), ROLES_GK, withA.filter(p => p.gk), false);
+  const opts = id => withA.map(p => `<option value="${esc(p.id)}"${p.id===id?' selected':''}>${esc(pName(p))}</option>`).join('');
+  if (!withA.find(p => p.id === hA)) hA = withA[0]?.id;
+  if (!withA.find(p => p.id === hB) || hB === hA) hB = (withA.find(p => p.id !== hA) || withA[0])?.id;
+  $('hA').innerHTML = opts(hA); $('hB').innerHTML = opts(hB);
+  h2h();
+}
+function cmp(a, b){
+  const f = v => v == null ? '–' : v;
+  if (a == null || b == null || a === b) return `<td>${f(a)}</td><td>${f(b)}</td>`;
+  return a > b ? `<td class="w">${a}</td><td>${b}</td>` : `<td>${a}</td><td class="w">${b}</td>`;
+}
+function h2h(){
+  const A = S.players.find(p => p.id === hA), B = S.players.find(p => p.id === hB);
+  if (!A || !B || A === B){ $('hx').innerHTML = '<div class="mut">Give at least two players attributes, then pick them here.</div>'; return; }
+  const rs = [...new Set([...rolesFor(A), ...rolesFor(B)])];
+  let h = `<table class="mx"><thead><tr><th>Role</th><th>${esc(short(pName(A)))}</th><th>${esc(short(pName(B)))}</th></tr></thead><tbody>`;
+  rs.forEach(r => { const a = score(A.a, r)?.p ?? null, b = score(B.a, r)?.p ?? null; if (a != null || b != null) h += `<tr><td>${esc(r.n)}</td>${cmp(a,b)}</tr>`; });
+  h += '<tr><td colspan="3" style="text-align:left;font-weight:700;color:var(--mut)">Attributes</td></tr>';
+  ALLA.forEach(k => { if (A.a[k] != null || B.a[k] != null) h += `<tr><td>${k}</td>${cmp(A.a[k] ?? null, B.a[k] ?? null)}</tr>`; });
+  $('hx').innerHTML = h + '</tbody></table>';
+}
+$('mxOut').addEventListener('click', e => {
+  const th = e.target.closest('th[data-i]');
+  if (th && th.dataset.i !== ''){ const i = +th.dataset.i; mxSort = mxSort === i ? -1 : i; roles(); return; }
+  const tr = e.target.closest('tr[data-id]'); if (tr){ S.sel = tr.dataset.id; persist(); location.hash = 'player'; }
+});
+$('mxGk').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr){ S.sel = tr.dataset.id; persist(); location.hash = 'player'; } });
+$('hA').addEventListener('change', e => { hA = e.target.value; h2h(); });
+$('hB').addEventListener('change', e => { hB = e.target.value; h2h(); });
+
+// ---------- tactics ----------
+$('tGrid').innerHTML = TFIELDS.map(f => `<label>${f.l}<select id="t-${f.k}" data-k="${f.k}"><option value="">Not set</option>${f.o.map(o => `<option>${o}</option>`).join('')}</select></label>`).join('');
+function tactics(){
+  TFIELDS.forEach(f => { $('t-'+f.k).value = S.tactics[f.k] || ''; });
+  const act = TFIELDS.filter(f => S.tactics[f.k]);
+  $('tOut').innerHTML = act.length ? act.map(f => { const c = f.c[S.tactics[f.k]]; return `<div class="ci"><span class="tag">${c[0]}</span><div>${c[1]}</div></div>`; }).join('') +
+    `<div class="mut" style="margin-top:10px">Opponent: ${act.map(f => esc(f.l + ' ' + S.tactics[f.k])).join(' · ')}</div>`
+    : '<div class="mut">Pick the opponent\'s settings above to build your counter-plan.</div>';
+}
+$('tGrid').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; if (e.target.value) S.tactics[k] = e.target.value; else delete S.tactics[k]; persist(); tactics(); });
+$('tReset').addEventListener('click', () => { S.tactics = {}; persist(); tactics(); });
+
+// ---------- import ----------
+function splitLine(line, d){
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++){
+    const ch = line[i];
+    if (q){ if (ch === '"'){ if (line[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"' && cur === '') q = true;
+    else if (ch === d){ out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur); return out.map(s => s.trim());
+}
+function parseDelim(text){
+  const lines = text.replace(/\r/g,'').split('\n').filter(l => l.trim());
+  if (!lines.length) return null;
+  const first = lines[0];
+  const d = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : (first.includes('|') && !first.includes(',') ? '|' : ','));
+  let rows = lines.map(l => splitLine(l, d));
+  if (d === '|') rows = rows.map(r => r.filter((c,i,a) => !(c === '' && (i === 0 || i === a.length-1)))).filter(r => !r.every(c => /^-*$/.test(c)));
+  return {cols:rows[0], rows:rows.slice(1)};
+}
+function parseHtml(text){
+  const doc = new DOMParser().parseFromString(text, 'text/html');
+  const t = doc.querySelector('table'); if (!t) return null;
+  const trs = [...t.querySelectorAll('tr')].filter(tr => tr.children.length);
+  if (!trs.length) return null;
+  const cells = tr => [...tr.children].map(c => c.textContent.trim());
+  return {cols:cells(trs[0]), rows:trs.slice(1).map(cells)};
+}
+function attrKey(h){
+  const s = h.trim().toLowerCase().replace(/[^a-z]/g,'');
+  const full = ALLA.find(a => a.toLowerCase() === s);
+  if (full) return full;
+  return s.length === 3 && AB3[s] ? AB3[s] : null;
+}
+function importTable(tab, mode){
+  if (!tab || !tab.cols.length || !tab.rows.length) throw new Error('No table rows found. The first row should be column headers.');
+  const map = tab.cols.map(c => ({c: c || 'Column', a: attrKey(c || '')}));
+  const dataCols = map.filter(m => !m.a).map(m => m.c);
+  if (!dataCols.length) throw new Error('No name column found.');
+  const nc = dataCols.find(c => ['name','player','player name'].includes(c.toLowerCase())) || dataCols[0];
+  const incoming = tab.rows.map(r => {
+    const d = {}, a = {};
+    map.forEach((m,i) => { const v = (r[i] ?? '').trim(); if (m.a){ const n = parseInt(v,10); if (n >= 1 && n <= 20) a[m.a] = n; } else d[m.c] = v; });
+    return {d, a};
+  }).filter(x => (x.d[nc] || '').trim());
+  if (!incoming.length) throw new Error('No players with a name were found.');
+  const pc = dataCols.find(c => ['position','positions','pos','position(s)','best pos'].includes(c.toLowerCase()));
+  const isGk = x => (pc && /^\s*gk\b/i.test(x.d[pc] || '')) || x.a.Handling != null || x.a.Reflexes != null;
+  if (mode === 'replace' || !S.players.length){
+    if (mode === 'replace') S.tactics = S.tactics || {};
+    S.cols = dataCols;
+    S.players = incoming.map(x => ({id:uid(), d:x.d, gk:isGk(x), a:x.a}));
+    S.sel = S.players[0].id;
+    return `Loaded ${S.players.length} players.`;
+  }
+  // merge: map existing name column to incoming
+  const myNc = nameCol();
+  dataCols.forEach(c => { if (c !== nc && !S.cols.includes(c)) S.cols.push(c); });
+  let up = 0, add = 0;
+  incoming.forEach(x => {
+    const nm = x.d[nc].trim().toLowerCase();
+    const d = {}; Object.entries(x.d).forEach(([k,v]) => d[k === nc ? myNc : k] = v);
+    const ex = S.players.find(p => pName(p).toLowerCase() === nm);
+    if (ex){ Object.entries(d).forEach(([k,v]) => { if (v !== '') ex.d[k] = v; }); Object.assign(ex.a, x.a); if (Object.keys(x.a).length) ex.gk = isGk(x) || ex.gk; up++; }
+    else { S.players.push({id:uid(), d, gk:isGk(x), a:x.a}); add++; }
+  });
+  return `Updated ${up} and added ${add} players.`;
+}
+function importText(text, fname){
+  const mode = $('imReplace').checked ? 'replace' : 'merge';
+  const t = text.trim();
+  if (t.startsWith('{')){
+    let o; try { o = JSON.parse(t); } catch(e){ throw new Error('That JSON file could not be read.'); }
+    if (!valid(o)) throw new Error('That JSON file is not a save from this hub.');
+    restoreLineups(o);
+    S = normalise(o);
+    return `Loaded save: ${S.club.name}, ${S.players.length} players.`;
+  }
+  const isHtml = /\.html?$/i.test(fname || '') || /<table|<!doctype html|<html/i.test(t.slice(0, 2000));
+  return importTable(isHtml ? parseHtml(t) : parseDelim(t), mode);
+}
+function doImport(text, fname){
+  const m = $('imMsg');
+  try { const r = importText(text, fname); persist(); render(); m.className = 'msg ok'; m.textContent = r; $('imPaste').value = ''; }
+  catch(e){ m.className = 'msg err'; m.textContent = e.message; }
+}
+$('imFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { doImport(rd.result, f.name); e.target.value = ''; };
+  rd.onerror = () => { $('imMsg').className = 'msg err'; $('imMsg').textContent = 'That file could not be read.'; };
+  rd.readAsText(f);
+});
+$('imLoad').addEventListener('click', () => { const t = $('imPaste').value; if (t.trim()) doImport(t, ''); });
+$('qImport').addEventListener('click', () => { location.hash = 'save'; setTimeout(() => $('imFile').click(), 60); });
+
+// ---------- export ----------
+const fname = ext => (S.club.name || 'club').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase() + '-' + new Date().toLocaleDateString('en-CA') + ext;
+function csv(){
+  const cols = [...S.cols, ...ALLA];
+  const q = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
+  return [cols.map(q).join(','), ...S.players.map(p => cols.map(c => q(S.cols.includes(c) ? p.d[c] : p.a[c])).join(','))].join('\n');
+}
+async function saveFile(name, data, msgEl){
+  msgEl.className = 'msg';
+  try {
+    if (dl){ await dl.save({filename:name, data}); msgEl.className = 'msg ok'; msgEl.textContent = 'Saved ' + name; return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], {type:'application/octet-stream'}));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    msgEl.className = 'msg ok'; msgEl.textContent = 'Download started: ' + name + '. If nothing appears, use Copy save instead.';
+  } catch(e){
+    msgEl.className = 'msg err';
+    msgEl.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'Downloads are not available here. Use Copy save, then paste it into a text file.';
+  }
+}
+$('exDl').addEventListener('click', () => saveFile(fname('.json'), JSON.stringify(backup(), null, 1), $('exMsg')));
+$('qExport').addEventListener('click', () => { location.hash = 'save'; saveFile(fname('.json'), JSON.stringify(backup(), null, 1), $('exMsg')); });
+$('exCsv').addEventListener('click', () => saveFile(fname('.csv'), csv(), $('exMsg')));
+$('exCopy').addEventListener('click', async () => {
+  const m = $('exMsg');
+  try { await navigator.clipboard.writeText(JSON.stringify(backup())); m.className = 'msg ok'; m.textContent = 'Save copied. Paste it into a note or text file; paste it back into the box above to load it.'; }
+  catch(e){ m.className = 'msg err'; m.textContent = 'Copy was blocked by the browser.'; }
+});
+
+// ---------- club & reset ----------
+function club(){ $('cName').value = S.club.name || ''; $('cSub').value = S.club.sub || ''; $('cRep').value = S.club.rep || ''; }
+[['cName','name'],['cSub','sub'],['cRep','rep']].forEach(([id,k]) => $(id).addEventListener('input', e => { S.club[k] = e.target.value; persist(); header(); }));
+$('reset').addEventListener('click', () => {
+  const b = $('reset');
+  if (b.dataset.arm !== '1'){ b.dataset.arm = '1'; b.textContent = 'Tap again to reset everything'; setTimeout(() => { b.dataset.arm=''; b.textContent='Reset to sample'; }, 3000); return; }
+  b.dataset.arm=''; b.textContent='Reset to sample';
+  S = SAMPLE(); sortCol = null; persist(); render();
+});
+
+// ---------- tools ----------
+const frames = {};
+let game = null, open = null;           // game = {file, v, edited}: the one shared .fms save
+const send = (k, m) => frames[k]?.el.contentWindow?.postMessage({hub:1, ...m}, '*');
+const theme = k => send(k, {t:'theme', v:document.documentElement.dataset.theme || ''});
+function openTool(v){
+  open = v;
+  document.body.classList.toggle('tool', !!v);
+  $('tools').hidden = !v;
+  $('gbar').hidden = !GAME.includes(v);
+  if (v) frame(v);
+  Object.keys(frames).forEach(k => frames[k].el.hidden = k !== v);
+  feed(v); gbar();
+}
+function frame(v){
+  if (!frames[v]){
+    const el = document.createElement('iframe');
+    el.src = 'tools/' + v + '.html'; el.title = VIEWS[v];
+    frames[v] = {el, ready:false, v:0, stale:false};
+    el.hidden = v !== open;
+    $('frames').append(el);
+  }
+}
+function feed(k, force){
+  const f = frames[k];
+  if (!game || !f || !f.ready || !GAME.includes(k) || f.v === game.v) return;
+  if (f.stale && !force) return;
+  send(k, {t:'file', file:game.file, v:game.v, force:!!force});
+}
+function gbar(){
+  const f = frames[open], old = !!(game && f && f.stale && f.v !== game.v);
+  $('gUse').hidden = !old;
+  if (!game) return;
+  $('gPick').firstChild.textContent = 'Change save';
+  $('gMsg').textContent = old ? 'This tool has an older copy. Loading the latest clears unsaved changes here.'
+    : game.file.name + (game.edited ? ', with your edits' : '');
+}
+function note(text, err, undo){
+  const n = $('fmsMsg'); n.hidden = !text; n.classList.toggle('err', !!err);
+  n.firstElementChild.textContent = text; $('fmsUndo').hidden = !undo;
+}
+// Replace the squad list with the team read from the save.
+let before = null;
+function team(m){
+  if (!m.players.length){ note('Your team could not be read from this save. Open a few of your players in the game, save, then try again.', true); return; }
+  const same = S.club.fms && S.club.name === m.club;
+  if (!same) before = JSON.stringify(S);
+  const was = same ? pName(sel() || {d:{}}) : null, count = t => m.players.filter(p => p.team === t).length;
+  S.club = {name:m.club, code:m.code.slice(0,4), rep:'', fms:true, sub:'In-game date ' + m.date + ' · ' + count('First team') + ' first team, ' + count('Reserves') + ' reserves'};
+  S.cols = ['Name','Position','Age','CA','PA','Team'];
+  S.players = m.players.map(p => ({id:uid(), gk:p.gk, a:p.a, d:{Name:p.name, Position:p.position, Age:String(p.age), CA:String(p.ca), PA:String(p.pa), Team:p.team}}));
+  S.sel = (S.players.find(p => pName(p) === was) || S.players[0]).id;
+  sortCol = null; persist(); render();
+  note('Showing ' + m.club + ' from your save. Some attributes are estimates, usually within 1.', false, !!before);
+}
+$('fmsUndo').addEventListener('click', () => { S = normalise(JSON.parse(before)); before = null; sortCol = null; persist(); render(); note('Your previous squad is back.'); });
+function setGame(file, edited, from){
+  game = {file, edited, v:(game?.v || 0) + 1};
+  if (from){ frames[from].v = game.v; frames[from].stale = false; }
+  if (!edited) note('Reading ' + file.name + '…');
+  frame('editor'); feed('editor');      // the save editor reads your team for the Squad tab
+  if (open !== 'editor') feed(open);
+  gbar();
+}
+$('sqFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) setGame(f, false); e.target.value = ''; });
+$('gFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) setGame(f, false); e.target.value = ''; });
+$('gUse').addEventListener('click', () => feed(open, true));
+addEventListener('message', async e => {
+  const k = Object.keys(frames).find(x => frames[x].el.contentWindow === e.source), m = e.data;
+  if (!k || !m || !m.hub) return;
+  const f = frames[k];
+  if (m.t === 'ready'){ f.ready = true; f.v = 0; f.stale = false; theme(k); feed(k); }
+  if (m.t === 'fed'){ f.v = m.v; f.stale = false; gbar(); }
+  if (m.t === 'stale'){ f.stale = true; gbar(); }
+  if (m.t === 'nofeed') $('gMsg').textContent = 'This browser cannot pass the save along. Pick it again below.';
+  if (m.t === 'picked') setGame(m.file, false, k);
+  if (m.t === 'edited') setGame(m.file, true, k);
+  if (m.t === 'nofeed' && k === 'editor') note('This browser could not pass the save along. Open it under Game save instead.', true);
+  if (m.t === 'team') team(m);
+  if (m.t === 'wantSquad') send(k, {t:'squad', players:S.players.map(p => ({name:pName(p), position:p.d[posCol()] || '', gk:p.gk, ca:isNum(p.d[caCol()]) ? num(p.d[caCol()]) : null}))});
+  if (m.t === 'download'){
+    try { if (!dl) throw {code:'unavailable'}; await dl.save({filename:m.filename, data:m.data}); send(k, {t:'saved', id:m.id, ok:true}); }
+    catch(x){ send(k, {t:'saved', id:m.id, ok:false, code:x?.code || 'unavailable'}); }
+  }
+});
+new MutationObserver(() => Object.keys(frames).forEach(theme)).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+
+// Lineups live in their own storage; a backup carries them too.
+const LK = ['fmm27_players','fmm27_lineups'];
+function backup(){
+  const o = {...S, lineups:{}};
+  try { LK.forEach(k => { const v = localStorage.getItem(k); if (v) o.lineups[k] = JSON.parse(v); }); } catch(e){}
+  return o;
+}
+function restoreLineups(o){
+  if (o.lineups) try { LK.forEach(k => { if (Array.isArray(o.lineups[k])) localStorage.setItem(k, JSON.stringify(o.lineups[k])); }); } catch(e){}
+  delete o.lineups;
+  if (frames.lineups){ frames.lineups.el.remove(); delete frames.lineups; }
+}
+
+// ---------- best XI ----------
+// slot types: which roles fit, and which in-game positions count as natural
+const ST = {
+  GK:{roles:['GK','SK'], pos:['GK']},
+  CB:{roles:['CD','BPD'], pos:['D C']},
+  LB:{roles:['FB','WB','IWB'], pos:['D L','WB L']},
+  RB:{roles:['FB','WB','IWB'], pos:['D R','WB R']},
+  LWB:{roles:['WB','FB','IWB'], pos:['WB L','D L','M L']},
+  RWB:{roles:['WB','FB','IWB'], pos:['WB R','D R','M R']},
+  DM:{roles:['DM','DLP','B2B'], pos:['DM','M C']},
+  CM:{roles:['CM','B2B','DLP','AP','DM'], pos:['M C','DM','AM C']},
+  LM:{roles:['W','IF'], pos:['M L','AM L']},
+  RM:{roles:['W','IF'], pos:['M R','AM R']},
+  AML:{roles:['IF','W'], pos:['AM L','M L']},
+  AMR:{roles:['IF','W'], pos:['AM R','M R']},
+  AMC:{roles:['AP','AM','TQ','IF'], pos:['AM C','M C']},
+  ST:{roles:['CF','PCH','TF','PF'], pos:['ST']}
+};
+const s = (t, x, y, r) => ({t, x, y, r: r || ST[t].roles[0]});
+const BACK4 = [s('GK',50,92), s('LB',13,70), s('CB',37,78), s('CB',63,78), s('RB',87,70)];
+const FORMS = {
+  '4-3-3':   [...BACK4, s('DM',50,60), s('CM',28,46,'B2B'), s('CM',72,46,'AP'), s('AML',15,22,'IF'), s('AMR',85,22,'W'), s('ST',50,11)],
+  '4-2-3-1': [...BACK4, s('DM',35,60), s('DM',65,60,'DLP'), s('AML',14,34,'IF'), s('AMC',50,36), s('AMR',86,34,'W'), s('ST',50,11)],
+  '4-4-2':   [...BACK4, s('LM',12,44), s('CM',37,50,'B2B'), s('CM',63,50,'DLP'), s('RM',88,44), s('ST',35,13,'CF'), s('ST',65,13,'PCH')],
+  '4-1-4-1': [...BACK4, s('DM',50,62), s('LM',12,40), s('CM',36,44,'B2B'), s('CM',64,44,'AP'), s('RM',88,40), s('ST',50,11)],
+  '3-5-2':   [s('GK',50,93), s('CB',25,77), s('CB',50,77,'BPD'), s('CB',75,77), s('LWB',10,50), s('DM',50,62), s('CM',32,44,'B2B'), s('CM',68,44,'AP'), s('RWB',90,50), s('ST',35,13,'CF'), s('ST',65,13,'PCH')],
+  '5-3-2':   [s('GK',50,93), s('LWB',9,62), s('CB',29,77), s('CB',50,77,'BPD'), s('CB',71,77), s('RWB',91,64), s('CM',28,46,'B2B'), s('CM',50,54,'DLP'), s('CM',72,46,'AP'), s('ST',35,13,'CF'), s('ST',65,13,'PCH')]
+};
+const ROLE_BY_AB = Object.fromEntries([...ROLES_OUT, ...ROLES_GK].map(r => [r.ab, r]));
+const SLOT_NAME = {GK:'GK',CB:'CB',LB:'LB',RB:'RB',LWB:'LWB',RWB:'RWB',DM:'DM',CM:'CM',LM:'LM',RM:'RM',AML:'LW',AMR:'RW',AMC:'AM',ST:'ST'};
+
+// "D (RL), WB (R)" -> D L, D R, WB R;  Mobile "DM/M/AM C" -> DM, M C, AM C
+function natPos(str){
+  const out = [];
+  String(str || '').split(',').forEach(part => {
+    const tk = part.replace(/[()]/g, ' ').trim().toUpperCase().split(/\s+/).filter(Boolean);
+    if (!tk.length) return;
+    let sides = '';
+    if (tk.length > 1 && /^[RLC]+$/.test(tk[tk.length - 1])) sides = tk.pop();
+    tk.join('/').split('/').filter(Boolean).forEach(k => {
+      if (k === 'GK') out.push('GK');
+      else if (k === 'ST' || k === 'F' || k === 'FC' || k === 'SC') out.push('ST');
+      else if (k === 'DM') out.push('DM');
+      else if (['D','WB','M','AM'].includes(k)) (sides || 'C').split('').forEach(sd => out.push(k + ' ' + sd));
+    });
+  });
+  return out;
+}
+const slotRole = (i) => ROLE_BY_AB[S.xi.roles[S.xi.f + '-' + i] || FORMS[S.xi.f][i].r];
+function fitFor(p, i){
+  const sl = FORMS[S.xi.f][i];
+  if (!p || p.gk !== (sl.t === 'GK') || !Object.keys(p.a).length) return null;
+  if (S.xi.nat){ const pc = posCol(), np = pc ? natPos(p.d[pc]) : []; if (np.length && !np.some(x => ST[sl.t].pos.includes(x))) return null; }
+  const x = score(p.a, slotRole(i));
+  return x ? x.p : null;
+}
+function pickXI(){
+  const slots = FORMS[S.xi.f], n = slots.length, xi = new Array(n).fill(null);
+  const pinned = new Set();
+  slots.forEach((_, i) => { const id = S.xi.pins[S.xi.f + '-' + i]; const p = S.players.find(q => q.id === id); if (p && !pinned.has(id)){ xi[i] = p; pinned.add(id); } });
+  const pool = S.players.filter(p => !pinned.has(p.id));
+  const free = slots.map((_, i) => i).filter(i => !xi[i]);
+  const v = (p, i) => { const f = fitFor(p, i); return f == null ? -1 : f; };
+  // greedy: best (player, slot) pairs first
+  const pairs = [];
+  pool.forEach(p => free.forEach(i => { const f = fitFor(p, i); if (f != null) pairs.push([f, p, i]); }));
+  pairs.sort((a, b) => b[0] - a[0]);
+  const used = new Set();
+  pairs.forEach(([, p, i]) => { if (!xi[i] && !used.has(p.id)){ xi[i] = p; used.add(p.id); } });
+  // improve: swap two starters, or bring a bench player in, while it raises the total
+  for (let it = 0, better = true; better && it < 60; it++){
+    better = false;
+    for (const i of free) for (const j of free){
+      if (i >= j || !xi[i] || !xi[j]) continue;
+      if (v(xi[i], j) + v(xi[j], i) > v(xi[i], i) + v(xi[j], j)){ [xi[i], xi[j]] = [xi[j], xi[i]]; better = true; }
+    }
+    for (const i of free) for (const c of pool){
+      if (used.has(c.id)) continue;
+      const f = fitFor(c, i);
+      if (f != null && f > v(xi[i], i)){ if (xi[i]) used.delete(xi[i].id); xi[i] = c; used.add(c.id); better = true; }
+    }
+  }
+  return xi;
+}
+const tone = f => f == null ? 'e' : f >= 70 ? 'g' : f >= 60 ? 'a' : 'r';
+function bestXI(){
+  const fsel = $('xiForm');
+  if (!fsel.options.length) fsel.innerHTML = Object.keys(FORMS).map(f => `<option>${f}</option>`).join('');
+  fsel.value = S.xi.f; $('xiNat').checked = !!S.xi.nat;
+  const slots = FORMS[S.xi.f], xi = pickXI();
+  const inXI = new Set(xi.filter(Boolean).map(p => p.id));
+  const bench = S.players.filter(p => !inXI.has(p.id));
+  const fits = xi.map((p, i) => p ? fitFor(p, i) : null);
+  const rows = slots.map((sl, i) => {
+    const backs = bench.map(p => [p, fitFor(p, i)]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    const weak = fits[i] != null && fits[i] < 60, thin = !backs.length || backs[0][1] < 55;
+    return {sl, i, p:xi[i], f:fits[i], backs, weak, thin};
+  });
+  // pitch
+  $('xiPitch').innerHTML =
+    '<div class="ln" style="left:0;right:0;top:50%;border-width:2px 0 0"></div>' +
+    '<div class="ln" style="left:50%;top:50%;width:22%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)"></div>' +
+    '<div class="ln" style="left:22%;right:22%;top:-2px;height:15%"></div><div class="ln" style="left:22%;right:22%;bottom:-2px;height:15%"></div>' +
+    rows.map(r => `<button class="pc${S.xi.pins[S.xi.f + '-' + r.i] ? ' pin' : ''}" data-slot="${r.i}" style="left:clamp(40px,${r.sl.x}%,calc(100% - 40px));top:${r.sl.y}%">
+      <span class="dot ${tone(r.f)}">${r.f ?? '?'}</span>
+      <span class="nm">${r.p ? esc(short(pName(r.p))) : 'Empty'}</span>
+      <span class="rl">${SLOT_NAME[r.sl.t]} · ${slotRole(r.i).ab}</span></button>`).join('');
+  // kpis
+  const filled = fits.filter(f => f != null);
+  const avg = filled.length ? Math.round(filled.reduce((a, b) => a + b, 0) / filled.length) : null;
+  const weak = rows.filter(r => r.weak).length, thin = rows.filter(r => r.thin && r.p).length, empty = rows.filter(r => !r.p).length;
+  $('xiKpi').innerHTML = [
+    ['Average fit', avg ?? '–'], ['Weak spots (under 60)', weak], ['Thin cover', thin], ['Empty slots', empty]
+  ].map(([l, v]) => `<div class="kpi"><b>${v}</b><small>${l}</small></div>`).join('');
+  // depth table
+  const eligible = i => S.players.map(p => [p, fitFor(p, i)]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
+  $('xiDepth').innerHTML = '<table class="dep"><thead><tr><th>Slot</th><th>Role</th><th>Starter</th><th>Backups</th></tr></thead><tbody>' +
+    rows.map(r => {
+      const key = S.xi.f + '-' + r.i, pin = S.xi.pins[key] || '';
+      return `<tr id="dep-${r.i}"><td><b>${SLOT_NAME[r.sl.t]}</b></td>
+      <td><select data-role="${r.i}" aria-label="Role for ${SLOT_NAME[r.sl.t]}">${ST[r.sl.t].roles.map(ab => `<option value="${ab}"${slotRole(r.i).ab === ab ? ' selected' : ''}>${esc(ROLE_BY_AB[ab].n)}</option>`).join('')}</select></td>
+      <td><select data-pin="${r.i}" aria-label="Starter for ${SLOT_NAME[r.sl.t]}"><option value="">Auto${!pin && r.p ? ': ' + esc(pName(r.p)) + ' (' + r.f + ')' : ''}</option>${eligible(r.i).map(([p, f]) => `<option value="${esc(p.id)}"${pin === p.id ? ' selected' : ''}>${esc(pName(p))} (${f})</option>`).join('')}</select>
+        ${!r.p ? '<br><span class="flag r">No player</span>' : r.weak ? '<br><span class="flag r">Weak spot</span>' : ''}</td>
+      <td>${r.backs.map(([p, f]) => `${esc(pName(p))} <span class="mut">${f}</span>`).join('<br>') || '<span class="mut">None</span>'}${r.thin && r.p ? '<br><span class="flag a">Thin cover</span>' : ''}</td></tr>`;
+    }).join('') + '</tbody></table>' +
+    (S.players.some(p => Object.keys(p.a).length) ? '' : '<div class="mut" style="margin-top:8px">No player has attributes yet. Add them on the Player tab, or read them from a screenshot, and the XI fills in.</div>');
+}
+$('xiForm').addEventListener('change', e => { S.xi.f = e.target.value; persist(); bestXI(); });
+$('xiNat').addEventListener('change', e => { S.xi.nat = e.target.checked; persist(); bestXI(); });
+$('xiClear').addEventListener('click', () => { Object.keys(S.xi.pins).filter(k => k.startsWith(S.xi.f + '-')).forEach(k => delete S.xi.pins[k]); Object.keys(S.xi.roles).filter(k => k.startsWith(S.xi.f + '-')).forEach(k => delete S.xi.roles[k]); persist(); bestXI(); });
+$('xiDepth').addEventListener('change', e => {
+  const t = e.target, key = i => S.xi.f + '-' + i;
+  if (t.dataset.role != null){ S.xi.roles[key(t.dataset.role)] = t.value; }
+  else if (t.dataset.pin != null){
+    const k = key(t.dataset.pin);
+    // a player can start in one slot only
+    Object.keys(S.xi.pins).forEach(o => { if (o.startsWith(S.xi.f + '-') && S.xi.pins[o] === t.value) delete S.xi.pins[o]; });
+    if (t.value) S.xi.pins[k] = t.value; else delete S.xi.pins[k];
+  } else return;
+  persist(); bestXI();
+});
+$('xiPitch').addEventListener('click', e => {
+  const b = e.target.closest('[data-slot]'); if (!b) return;
+  const r = $('dep-' + b.dataset.slot); if (!r) return;
+  r.scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  r.querySelector('[data-pin]')?.focus();
+});
+
+// ---------- read from screenshots (Claude) ----------
+let sampler = null, imgLim = null, shotRes = null;
+const SHOT_ERR = {
+  not_granted:'Reading screenshots needs your OK to use Claude. Reload the page to be asked again.',
+  rate_limited:'Too many requests right now, or your Claude usage limit was reached. Try again in a little while.',
+  image_rejected:'That image could not be used. Try a PNG or JPEG screenshot.',
+  invalid_json:'Claude\'s answer could not be read. Try again, or use a clearer screenshot.',
+  refused:'Claude could not read that image. Try a different screenshot.',
+  session_expired:'Please sign in to Claude again, then retry.'
+};
+const shotErr = e => SHOT_ERR[e?.code] || 'Something went wrong reading the screenshot. Try again.';
+function pickImages(input, max){
+  const files = [...input.files].slice(0, max); input.value = '';
+  return files;
+}
+function thumbs(files){ return files.map(f => `<img src="${URL.createObjectURL(f)}" alt="Your screenshot">`).join(''); }
+
+const PLAYER_PROMPT = () => `These images are screenshots from Football Manager (often Football Manager Mobile) showing ONE player's profile or attribute screen. Read what is shown, exactly.
+Reply with only this JSON:
+{"name": string|null, "position": string|null, "age": string|null, "nationality": string|null, "ca": string|null, "pa": string|null, "goalkeeper": boolean, "attributes": {"AttributeName": number}}
+Rules:
+- Attribute names must come from this list, spelled exactly: ${ALLA.join(', ')}.
+- Values are whole numbers from 1 to 20 as printed. If an attribute is shown only as a bar, colour or star rating with no number, leave it out. Never guess.
+- Leave out attributes that are not visible. Use null for details that are not visible.
+- "position" as the game writes it, e.g. "D (RL), WB (R)" or "GK".
+- "goalkeeper" is true only if this is a goalkeeper's attribute screen.`;
+
+const SQUAD_PROMPT = () => `These images are screenshots from Football Manager (often Football Manager Mobile) of a squad list table. Together they may show one long list in parts, possibly overlapping.
+Reply with only this JSON: {"columns": [string], "rows": [[string]]}
+Rules:
+- "columns" are the table's column headers as written, left to right. The first column must be the player name; call it "Name".
+- One row per player, cells as strings in the same order as "columns". Each player once, even if they appear in two screenshots.
+- Copy text and numbers exactly. Use "" for a blank or unreadable cell. If a value is shown only as stars or a bar, use "".
+- Skip header rows, totals and anything that is not a player.`;
+
+$('plShot').addEventListener('click', () => $('plShotFile').click());
+$('plShotFile').addEventListener('change', async e => {
+  const files = pickImages(e.target, imgLim?.maxCount || 4); if (!files.length) return;
+  const box = $('plShotBox');
+  box.innerHTML = `<div class="card"><div class="shot"><div>${thumbs(files)}</div><div><h3>Reading the screenshot…</h3><div class="mut">Claude is reading the attributes. This usually takes 10 to 40 seconds.</div></div></div></div>`;
+  let r;
+  try { r = await sampler.json(PLAYER_PROMPT(), {images:files}); }
+  catch(err){ box.querySelector('.shot > div:last-child').innerHTML = `<h3>Could not read it</h3><div class="msg err">${esc(shotErr(err))}</div><button class="btn sec sm" id="shotX">Close</button>`; return; }
+  const a = {};
+  Object.entries(r && typeof r.attributes === 'object' && r.attributes || {}).forEach(([k, v]) => { const key = attrKey(k), n = Math.round(Number(v)); if (key && n >= 1 && n <= 20) a[key] = n; });
+  const det = {name:r?.name, position:r?.position, age:r?.age, nationality:r?.nationality, ca:r?.ca, pa:r?.pa};
+  Object.keys(det).forEach(k => { det[k] = det[k] == null ? '' : String(det[k]).trim(); if (!det[k]) delete det[k]; });
+  const gk = !!r?.goalkeeper || a.Handling != null || a.Reflexes != null;
+  shotRes = {a, det, gk};
+  const cur = (det.name && S.players.find(p => pName(p).toLowerCase() === det.name.toLowerCase())) || sel();
+  shotRes.target = cur?.id;
+  box.querySelector('.shot > div:last-child').innerHTML = `
+    <h3>Found ${Object.keys(a).length} attributes${det.name ? ' for ' + esc(det.name) : ''}</h3>
+    <div class="chips">${Object.entries(det).map(([k, v]) => `<span class="chip">${esc(k)}: <b>${esc(v)}</b></span>`).join('')}<span class="chip">${gk ? 'Goalkeeper' : 'Outfield'}</span></div>
+    <div class="chips">${Object.entries(a).map(([k, v]) => `<span class="chip">${esc(k)} <b>${v}</b></span>`).join('') || '<span class="mut">No attribute numbers were visible.</span>'}</div>
+    <div class="mut">Check these against your screenshot. You can fix any value afterwards on this page.</div>
+    <div class="row" style="margin-top:10px">
+      ${cur ? `<button class="btn" id="shotApply">Apply to ${esc(pName(cur))}</button>` : ''}
+      <button class="btn sec" id="shotNew">Add as new player</button>
+      <button class="btn sec" id="shotX">Discard</button>
+    </div>`;
+});
+function applyShot(p, sh){
+  const map = {name:nameCol(), position:posCol(), age:findCol(['age']), nationality:findCol(['nationality','nation','nat']), ca:caCol(), pa:findCol(['pa','potential ability'])};
+  Object.entries(sh.det).forEach(([k, v]) => {
+    let c = map[k];
+    if (!c){ c = {position:'Position', age:'Age', nationality:'Nationality', ca:'CA', pa:'PA'}[k]; if (c && !S.cols.includes(c)) S.cols.push(c); }
+    if (c) p.d[c] = v;
+  });
+  p.gk = sh.gk; p.a = Object.assign({}, sh.a);
+}
+$('plShotBox').addEventListener('click', e => {
+  const sh = shotRes, id = e.target.id;
+  if (id === 'shotX'){ $('plShotBox').innerHTML = ''; return; }
+  if (!sh || (id !== 'shotApply' && id !== 'shotNew')) return;
+  let p = S.players.find(q => q.id === sh.target);
+  if (id === 'shotNew' || !p){ const d = {}; S.cols.forEach(c => d[c] = ''); p = {id:uid(), d, gk:false, a:{}}; S.players.push(p); }
+  applyShot(p, sh);
+  S.sel = p.id; persist(); shotRes = null; $('plShotBox').innerHTML = ''; render();
+});
+
+let sqRead = null;
+$('sqShot').addEventListener('click', () => $('sqShotFile').click());
+$('sqShotFile').addEventListener('change', async e => {
+  const files = pickImages(e.target, imgLim?.maxCount || 4); if (!files.length) return;
+  const box = $('sqShotBox');
+  box.innerHTML = `<div class="mut" style="margin-top:10px">Reading ${files.length} screenshot${files.length > 1 ? 's' : ''}… this can take up to a minute.</div>`;
+  try {
+    const r = await sampler.json(SQUAD_PROMPT(), {images:files});
+    const cols = Array.isArray(r?.columns) ? r.columns.map(c => String(c ?? '').trim()) : [];
+    const rows = Array.isArray(r?.rows) ? r.rows.filter(Array.isArray).map(x => cols.map((_, i) => String(x[i] ?? '').trim())) : [];
+    if (!cols.length || !rows.length) throw {code:'empty'};
+    sqRead = {cols, rows};
+    box.innerHTML = `<h3 style="margin-top:14px">Found ${rows.length} players</h3>
+      <div class="scroll"><table class="mx"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr>${x.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="mut" style="margin-top:6px">Check this against your screenshots. Loading uses the Merge or Replace choice above.</div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="sqLoad">Load these ${rows.length} players</button><button class="btn sec" id="sqX">Discard</button></div>
+      <div class="msg" id="sqMsg"></div>`;
+  } catch(err){
+    box.innerHTML = `<div class="msg err">${esc(err?.code === 'empty' ? 'No player table was found in those screenshots.' : shotErr(err))}</div>`;
+  }
+});
+$('sqShotBox').addEventListener('click', e => {
+  if (e.target.id === 'sqX'){ $('sqShotBox').innerHTML = ''; sqRead = null; return; }
+  if (e.target.id !== 'sqLoad' || !sqRead) return;
+  try { const m = importTable(sqRead, $('imReplace').checked ? 'replace' : 'merge'); persist(); render(); $('sqShotBox').innerHTML = `<div class="msg ok">${esc(m)}</div>`; sqRead = null; }
+  catch(err){ $('sqMsg').className = 'msg err'; $('sqMsg').textContent = err.message; }
+});
+
+(async () => {
+  try {
+    const sm = await window.claude?.use?.('sample');
+    if (!sm) return;
+    const lim = await sm.limits().catch(() => null);
+    if (!lim?.images) return;
+    sampler = sm; imgLim = lim.images;
+    $('plShot').hidden = false; $('sqShotCard').hidden = false;
+  } catch(e){}
+})();
+
+// ---------- routing ----------
+function route(){
+  const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'squad';
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  const g = Object.keys(GROUPS).find(k => GROUPS[k].some(x => x[0] === v));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.g === g));
+  $('subs').innerHTML = GROUPS[g].length > 1 ? GROUPS[g].map(([k,l]) => `<a href="#${k}" class="${k===v?'on':''}"${k===v?' aria-current="page"':''}>${l}</a>`).join('') : '';
+  document.querySelector('#subs .on')?.scrollIntoView({block:'nearest', inline:'nearest'});
+  openTool(TOOLS.includes(v) ? v : null);
+  $('viewTitle').textContent = VIEWS[v];
+  if (v === 'player') player();
+  if (v === 'roles') roles();
+  if (v === 'team') bestXI();
+  if (v === 'squad') squad();
+}
+addEventListener('hashchange', route);
+
+function render(){ header(); squad(); player(); roles(); bestXI(); tactics(); club(); route(); }
+
+function start(data){
+  let o = data && valid(data.S) ? data.S : null;
+  if (!o){ try { const raw = localStorage.getItem(KEY); if (raw){ const p = JSON.parse(raw); if (valid(p)) o = p; } } catch(e){} }
+  S = normalise(o || SAMPLE());
+  render();
+}
+window.claude?.hot?.snapshot?.(() => ({S}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+(async () => { try { dl = await window.claude?.use?.('downloads') || null; } catch(e){ dl = null; } })();
+}
+</script>
+</body>
+</html>

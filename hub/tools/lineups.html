@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" data-tool="lineups">
+<head>
+<meta charset="UTF-8">
+<title>FMM27 Squad Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="FM27 Mobile squad manager app. Add players with position, stars rating and personality, build a lineup by tapping formation slots on a pitch, and auto-generate a Best XI by position fit and rating. Dark football-pitch themed tool. All data saved on this device only.">
+<style>
+:root{--bg:#0d1b2a;--panel:#15283d;--panel2:#1d3450;--accent:#3ddc84;--text:#e9f1f7;--dim:#9fb3c8;--border:#2a4160;--danger:#e05d5d;--amber:#e0c15d;color-scheme:dark light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+*{box-sizing:border-box}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f2f5f8;--panel:#fff;--panel2:#eef2f6;--text:#1a2430;--dim:#5b6b7c;--border:#d8e0e8;}}
+:root[data-theme="dark"]{--bg:#0d1b2a;--panel:#15283d;--panel2:#1d3450;--text:#e9f1f7;--dim:#9fb3c8;--border:#2a4160;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--panel);z-index:10}
+header{position:sticky;top:0;padding-top:env(safe-area-inset-top,0px);background:var(--panel);border-bottom:1px solid var(--border);z-index:5}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+.brand{font-weight:700;color:var(--accent)}
+.tabs{display:flex;border-top:1px solid var(--border)}
+.tabs button{flex:1;background:none;border:none;color:var(--dim);padding:10px 4px;font-size:.85em;cursor:pointer}
+.tabs button.active{color:var(--accent);border-top:2px solid var(--accent)}
+main{max-width:700px;margin:0 auto;padding:14px;padding-bottom:40px}
+.panel{display:none}
+.panel.active{display:block}
+h1{font-size:1.1em;margin:4px 0 12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+input,select{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 9px;border-radius:6px;font-size:.9em}
+.btn{background:var(--accent);color:#06251a;border:none;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer;font-size:.9em}
+.btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:var(--danger);color:#2a0b0b}
+table{width:100%;border-collapse:collapse;font-size:.88em}
+th,td{padding:7px 5px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--dim)}
+.pitch{position:relative;width:100%;max-width:420px;aspect-ratio:2/3;margin:0 auto 14px;background:#1a5c34;border:2px solid rgba(255,255,255,.3);border-radius:6px}
+.pitch .half{position:absolute;left:0;right:0;top:50%;border-top:2px solid rgba(255,255,255,.3)}
+.slot{position:absolute;transform:translate(-50%,-50%);width:50px;height:50px;border-radius:50%;background:var(--panel);border:2px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.62em;text-align:center;cursor:pointer;color:var(--text);padding:1px}
+.slot.filled{border-color:var(--accent);background:var(--panel2)}
+.slot .lbl{font-size:.85em;color:var(--dim)}
+.slot .nm{font-weight:700;line-height:1.05;word-break:break-word}
+.fit-exact{color:var(--accent)}.fit-partial{color:var(--amber)}.fit-any{color:var(--danger)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;max-width:380px;width:90%;max-height:80vh;overflow-y:auto}
+.modal h3{margin-top:0}
+.row{display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid var(--border);cursor:pointer}
+.row:hover{background:var(--panel2)}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:.8em;color:var(--dim);margin-bottom:3px}
+.field input,.field select{width:100%}
+.empty{color:var(--dim);text-align:center;padding:20px 0}
+.hint{color:var(--dim);font-size:.82em;margin-bottom:10px}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header>
+<div class="topbar"><span class="brand">⚽ FMM27 Squad Manager</span></div>
+<div class="tabs">
+<button data-tab="squad" class="active">Squad</button>
+<button data-tab="lineup">Lineup</button>
+<button data-tab="bestxi">Best XI</button>
+</div>
+</header>
+<main>
+<div id="squad" class="panel active">
+  <h1>Squad</h1>
+  <div class="toolbar">
+    <input id="searchBox" placeholder="Search" oninput="renderSquad()">
+    <button class="btn" onclick="openPlayerModal()">+ Add Player</button>
+    <button class="btn sec" id="pull" onclick="parent.postMessage({hub:1,t:'wantSquad'},'*')">Bring in my Squad tab</button>
+  </div>
+  <p class="hint" id="pullMsg">Bring in my Squad tab copies names and positions, and sets OVR to CA ÷ 10.</p>
+  <div id="squadTable"></div>
+</div>
+
+<div id="lineup" class="panel">
+  <h1>Lineup Builder</h1>
+  <div class="toolbar">
+    <select id="lineupFormation" onchange="buildLineupSlots()"></select>
+    <input id="lineupName" placeholder="Lineup name">
+    <button class="btn" onclick="saveLineup()">Save</button>
+    <button class="btn sec" onclick="clearLineup()">Clear</button>
+  </div>
+  <p class="hint">Tap a slot to assign a player.</p>
+  <div id="lineupPitch" class="pitch"><div class="half"></div></div>
+  <h1>Saved Lineups</h1>
+  <div id="savedLineups"></div>
+</div>
+
+<div id="bestxi" class="panel">
+  <h1>Best XI</h1>
+  <div class="toolbar">
+    <select id="bestxiFormation" onchange="computeBestXI()"></select>
+  </div>
+  <p class="hint"><span class="fit-exact">Green</span> exact fit · <span class="fit-partial">amber</span> same category, wrong side · <span class="fit-any">red</span> no natural fit.</p>
+  <div id="bestxiPitch" class="pitch"><div class="half"></div></div>
+</div>
+</main>
+
+<div class="modal-bg" id="playerModalBg"><div class="modal">
+  <h3 id="playerModalTitle">Add Player</h3>
+  <div class="field"><label>Name</label><input id="pf_name"></div>
+  <div class="field"><label><input type="checkbox" id="pf_isgk" onchange="document.getElementById('pf_pos').placeholder=this.checked?'GK':'e.g. D RC, D/WB R, DM/M/AM C, AM RLC'"> Goalkeeper</label></div>
+  <div class="field"><label>Position (Mobile format)</label><input id="pf_pos" placeholder="e.g. D RC, D/WB R, DM/M/AM C, AM RLC"></div>
+  <div class="field"><label>Ability (stars, 0.5–5)</label><input id="pf_stars" type="number" step="0.5" min="0" max="5"></div>
+  <div class="field"><label>Overall rating (1–20, your own estimate)</label><input id="pf_overall" type="number" min="1" max="20"></div>
+  <div class="field"><label>Personality</label><select id="pf_personality"></select></div>
+  <div style="margin-top:10px"><button class="btn" onclick="savePlayer()">Save</button> <button class="btn sec" onclick="closeModal('playerModalBg')">Cancel</button></div>
+</div></div>
+
+<div class="modal-bg" id="slotModalBg"><div class="modal">
+  <h3 id="slotModalTitle">Assign</h3>
+  <div id="slotModalList"></div>
+  <div style="margin-top:10px"><button class="btn sec" onclick="closeModal('slotModalBg')">Close</button></div>
+</div></div>
+
+<script>
+const PERSONALITIES=["Normal","Fearless Leader","Fearless Professional","Fearless","Strict Leader","Strict Professional","Natural Leader","Model Professional","Driven Leader","Driven Professional","Relentless","Ruthless","Intimidating","Intense","Volatile","Very Ambitious","Highly Strung","Stressed","Petulant","Driven","Unfocused","Honest","Demanding Leader","Demanding","Relaxed","Determined","Ambitious","Professional","Loyal","Sporting","Temperamental","Casual","Wind-up Artist","Relentlessly Efficient","Efficient","Mercenary","Unselfish","Selfish","Insecure","Unsporting","Easy-going","Moody","Joker","Aggressive","Rash","Unprofessional","Relentlessly Ambitious","Determined Leader","Modest Professional","Rigid Professional","Dedicated","Adaptable","Rigid Leader","Modest","Calm","Practical","Level-headed","Flexible","Animated","Reserved","Steady"];
+
+const SLOT_DEFS={GK:["GK",null],DL:["D","L"],DC:["D","C"],DR:["D","R"],WBL:["WB","L"],WBR:["WB","R"],DML:["DM","L"],DMC:["DM","C"],DMR:["DM","R"],ML:["M","L"],MC:["M","C"],MR:["M","R"],AML:["AM","L"],AMC:["AM","C"],AMR:["AM","R"],FC:["F","C"]};
+
+const FORMATIONS={
+"4-4-2":[["GK","GK",50,5],["DL","DL",15,25],["DC1","DC",38,20],["DC2","DC",62,20],["DR","DR",85,25],["ML","ML",15,55],["MC1","MC",38,55],["MC2","MC",62,55],["MR","MR",85,55],["FC1","FC",38,85],["FC2","FC",62,85]],
+"4-3-3":[["GK","GK",50,5],["DL","DL",15,25],["DC1","DC",38,20],["DC2","DC",62,20],["DR","DR",85,25],["MC1","MC",30,50],["MC2","MC",50,55],["MC3","MC",70,50],["AML","AML",15,82],["FC","FC",50,90],["AMR","AMR",85,82]],
+"4-2-3-1":[["GK","GK",50,5],["DL","DL",15,25],["DC1","DC",38,20],["DC2","DC",62,20],["DR","DR",85,25],["DMC1","DMC",38,42],["DMC2","DMC",62,42],["AML","AML",15,70],["AMC","AMC",50,72],["AMR","AMR",85,70],["FC","FC",50,90]],
+"3-5-2":[["GK","GK",50,5],["DC1","DC",25,20],["DC2","DC",50,15],["DC3","DC",75,20],["WBL","WBL",10,50],["MC1","MC",35,55],["MC2","MC",50,48],["MC3","MC",65,55],["WBR","WBR",90,50],["FC1","FC",38,85],["FC2","FC",62,85]],
+"5-3-2":[["GK","GK",50,5],["WBL","WBL",10,32],["DC1","DC",30,20],["DC2","DC",50,15],["DC3","DC",70,20],["WBR","WBR",90,32],["MC1","MC",30,55],["MC2","MC",50,50],["MC3","MC",70,55],["FC1","FC",38,85],["FC2","FC",62,85]]
+};
+
+let store={players:[],lineups:[]};
+let storageOk=true;
+try{ store.players=JSON.parse(localStorage.getItem('fmm27_players')||'[]'); store.lineups=JSON.parse(localStorage.getItem('fmm27_lineups')||'[]'); }catch(e){ storageOk=false; }
+
+function persist(){ if(!storageOk) return; try{ localStorage.setItem('fmm27_players',JSON.stringify(store.players)); localStorage.setItem('fmm27_lineups',JSON.stringify(store.lineups)); }catch(e){ storageOk=false; } }
+
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// First tap arms the button, second tap deletes.
+function twice(b,fn){ if(b.dataset.arm){ fn(); return; } const t=b.textContent; b.dataset.arm=1; b.textContent='Sure?'; setTimeout(()=>{ delete b.dataset.arm; b.textContent=t; },3000); }
+function parsePosition(pos,isGk){
+  pos=(pos||'').trim();
+  if(isGk||pos.toUpperCase()==='GK') return {cats:['GK'],sides:[]};
+  if(!pos) return {cats:[],sides:[]};
+  // Squad-export style, e.g. "AM (RL), ST": each part keeps its own sides.
+  if(/[(,]/.test(pos)||/^(ST|FC)$/i.test(pos)) return {cats:[],sides:[],list:pos.split(',').map(x=>x.replace(/[()]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean).map(x=>/^(ST|FC|SC)\b/i.test(x)?{cats:['F'],sides:['C']}:parsePosition(x,false))};
+  const parts=pos.split(' ');
+  let cats,sides;
+  if(parts.length===1){ cats=parts[0].split('/').map(c=>c.trim().toUpperCase()); sides=['L','C','R']; }
+  else{
+    const sideTok=parts[parts.length-1].trim(), catTok=parts.slice(0,-1).join(' ').trim();
+    if(sideTok && [...sideTok.toUpperCase()].every(ch=>'RLC'.includes(ch))){ sides=[...sideTok.toUpperCase()]; cats=catTok.split('/').map(c=>c.trim().toUpperCase()); }
+    else{ cats=pos.split('/').map(c=>c.trim().toUpperCase()); sides=['L','C','R']; }
+  }
+  return {cats,sides};
+}
+function slotFit(parsed,slotCode){
+  const base=slotCode.replace(/\d+$/,''); const [cat,side]=SLOT_DEFS[base];
+  if(cat==='GK') return parsed.cats.includes('GK')?'exact':null;
+  if(parsed.list){ const f=parsed.list.map(x=>slotFit(x,slotCode)); return f.includes('exact')?'exact':f.includes('partial')?'partial':null; }
+  if(!parsed.cats.includes(cat)) return null;
+  if(side===null||parsed.sides.includes(side)) return 'exact';
+  return 'partial';
+}
+
+// ---------- tabs ----------
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); document.getElementById(b.dataset.tab).classList.add('active');
+  if(b.dataset.tab==='lineup') buildLineupSlots();
+  if(b.dataset.tab==='bestxi') computeBestXI();
+});
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+// ---------- squad ----------
+let editingId=null;
+function openPlayerModal(id){
+  editingId=id||null;
+  const p=id?store.players.find(x=>x.id===id):null;
+  document.getElementById('playerModalTitle').textContent=p?('Edit '+p.name):'Add Player';
+  document.getElementById('pf_name').value=p?p.name:'';
+  document.getElementById('pf_isgk').checked=p?p.isGk:false;
+  document.getElementById('pf_pos').value=p?p.position:'';
+  document.getElementById('pf_stars').value=p&&p.stars!=null?p.stars:'';
+  document.getElementById('pf_overall').value=p&&p.overall!=null?p.overall:'';
+  const sel=document.getElementById('pf_personality');
+  sel.innerHTML='<option value="">—</option>'+PERSONALITIES.map(x=>`<option ${p&&p.personality===x?'selected':''}>${x}</option>`).join('');
+  document.getElementById('playerModalBg').classList.add('open');
+}
+function savePlayer(){
+  const name=document.getElementById('pf_name').value.trim();
+  if(!name){ const i=document.getElementById('pf_name'); i.placeholder='Enter a name first'; i.focus(); return; }
+  const data={ id: editingId||('p'+Date.now()), name, isGk:document.getElementById('pf_isgk').checked,
+    position:document.getElementById('pf_pos').value.trim(), stars:parseFloat(document.getElementById('pf_stars').value)||null,
+    overall:parseInt(document.getElementById('pf_overall').value)||null, personality:document.getElementById('pf_personality').value||null };
+  if(editingId){ const i=store.players.findIndex(x=>x.id===editingId); store.players[i]=data; }
+  else store.players.push(data);
+  persist(); closeModal('playerModalBg'); renderSquad();
+}
+function deletePlayer(id){ store.players=store.players.filter(p=>p.id!==id); persist(); renderSquad(); }
+function renderSquad(){
+  const q=(document.getElementById('searchBox').value||'').toLowerCase();
+  let list=store.players.filter(p=>!q||p.name.toLowerCase().includes(q)||(p.position||'').toLowerCase().includes(q)||(p.personality||'').toLowerCase().includes(q));
+  list.sort((a,b)=>(b.overall||0)-(a.overall||0));
+  const el=document.getElementById('squadTable');
+  if(!list.length){ el.innerHTML='<div class="empty">No players yet.</div>'; return; }
+  el.innerHTML=`<table><thead><tr><th>Name</th><th>Pos</th><th>Stars</th><th>OVR</th><th></th></tr></thead><tbody>${
+    list.map(p=>`<tr><td>${esc(p.name)}${p.isGk?' <span class="fit-exact">(GK)</span>':''}</td><td>${esc(p.position)}</td><td>${p.stars?p.stars+'★':'—'}</td><td>${p.overall||'—'}</td>
+    <td><button class="btn sec" onclick="openPlayerModal('${p.id}')">Edit</button> <button class="btn danger" onclick="twice(this,()=>deletePlayer('${p.id}'))">Del</button></td></tr>`).join('')
+  }</tbody></table>`;
+}
+
+// ---------- lineup builder ----------
+let currentAssignments={};
+function fillFormationSelect(sel){ sel.innerHTML=Object.keys(FORMATIONS).map(f=>`<option>${f}</option>`).join(''); }
+fillFormationSelect(document.getElementById('lineupFormation'));
+fillFormationSelect(document.getElementById('bestxiFormation'));
+
+function buildLineupSlots(){
+  currentAssignments={};
+  const formation=document.getElementById('lineupFormation').value||Object.keys(FORMATIONS)[0];
+  document.getElementById('lineupFormation').value=formation;
+  renderPitch('lineupPitch',FORMATIONS[formation],{},true);
+  renderSavedLineups();
+}
+function renderPitch(containerId,slots,assignMap,clickable){
+  const el=document.getElementById(containerId);
+  el.innerHTML='<div class="half"></div>'+slots.map(([code,label,x,y])=>{
+    const a=assignMap[code];
+    return `<div class="slot ${a?'filled':''}" ${clickable?`onclick="openSlotModal('${code}')"`:''} id="${containerId}-${code}" style="left:${x}%;top:${100-y}%">
+      <span class="lbl">${label}</span><span class="nm">${a?esc(a.name):'—'}</span></div>`;
+  }).join('');
+}
+function openSlotModal(code){
+  const formation=document.getElementById('lineupFormation').value;
+  const slotDef=FORMATIONS[formation].find(s=>s[0]===code);
+  document.getElementById('slotModalTitle').textContent='Assign: '+slotDef[1];
+  const usedIds=new Set(Object.values(currentAssignments).map(p=>p.id));
+  const eligible=store.players.filter(p=>!usedIds.has(p.id)).map(p=>({p,fit:slotFit(parsePosition(p.position,p.isGk),code)})).filter(x=>x.fit);
+  eligible.sort((a,b)=>(a.fit!==b.fit?(a.fit==='exact'?-1:1):(b.p.overall||0)-(a.p.overall||0)));
+  const list=document.getElementById('slotModalList');
+  list.innerHTML='<div class="row" onclick="assignSlot(\''+code+'\',null)"><span>— Clear —</span></div>'+
+    (eligible.length?eligible.map(({p,fit})=>`<div class="row" onclick="assignSlot('${code}','${p.id}')"><span>${esc(p.name)}</span><span class="fit-${fit}">${p.overall||'—'}</span></div>`).join(''):'<div class="empty">No eligible players.</div>');
+  document.getElementById('slotModalBg').classList.add('open');
+}
+function assignSlot(code,playerId){
+  if(playerId){ for(const k in currentAssignments) if(currentAssignments[k].id===playerId) delete currentAssignments[k];
+    currentAssignments[code]=store.players.find(p=>p.id===playerId);
+  } else delete currentAssignments[code];
+  const formation=document.getElementById('lineupFormation').value;
+  renderPitch('lineupPitch',FORMATIONS[formation],currentAssignments,true);
+  closeModal('slotModalBg');
+}
+function clearLineup(){ currentAssignments={}; buildLineupSlots(); }
+function saveLineup(){
+  const name=document.getElementById('lineupName').value.trim()||'Untitled lineup';
+  const formation=document.getElementById('lineupFormation').value;
+  const assignments={}; for(const k in currentAssignments) assignments[k]=currentAssignments[k].id;
+  store.lineups.push({id:'l'+Date.now(),name,formation,assignments});
+  persist(); renderSavedLineups();
+}
+function renderSavedLineups(){
+  const el=document.getElementById('savedLineups');
+  if(!store.lineups.length){ el.innerHTML='<div class="empty">None saved yet.</div>'; return; }
+  el.innerHTML=store.lineups.slice().reverse().map(l=>
+    `<div class="row" onclick="loadLineup('${l.id}')"><span>${esc(l.name)} (${l.formation})</span><button class="btn danger" onclick="event.stopPropagation();twice(this,()=>deleteLineup('${l.id}'))">Del</button></div>`).join('');
+}
+function loadLineup(id){
+  const l=store.lineups.find(x=>x.id===id); if(!l) return;
+  document.getElementById('lineupFormation').value=l.formation;
+  document.getElementById('lineupName').value=l.name;
+  currentAssignments={}; for(const code in l.assignments){ const p=store.players.find(x=>x.id===l.assignments[code]); if(p) currentAssignments[code]=p; }
+  renderPitch('lineupPitch',FORMATIONS[l.formation],currentAssignments,true);
+}
+function deleteLineup(id){ store.lineups=store.lineups.filter(l=>l.id!==id); persist(); renderSavedLineups(); }
+
+// ---------- best XI ----------
+function computeBestXI(){
+  const formation=document.getElementById('bestxiFormation').value||Object.keys(FORMATIONS)[0];
+  document.getElementById('bestxiFormation').value=formation;
+  const slots=FORMATIONS[formation];
+  const used=new Set(); const assign={};
+  for(const pass of ['exact','partial','any']){
+    for(const [code] of slots){
+      if(assign[code]) continue;
+      let pool;
+      if(pass==='any') pool=store.players.filter(p=>!used.has(p.id));
+      else pool=store.players.filter(p=>!used.has(p.id)&&slotFit(parsePosition(p.position,p.isGk),code)===pass);
+      if(pool.length){ pool.sort((a,b)=>(b.overall||0)-(a.overall||0)); const best=pool[0]; used.add(best.id); assign[code]={...best,fit:pass}; }
+    }
+  }
+  renderPitch('bestxiPitch',slots,assign,false);
+  // colour the fit
+  for(const [code] of slots){ const a=assign[code]; if(!a) continue; const el=document.querySelector(`#bestxiPitch-${code} .nm`); if(el) el.classList.add('fit-'+a.fit); }
+}
+
+window.hubSquad=list=>{
+  let up=0,add=0;
+  list.forEach(h=>{
+    const ex=store.players.find(p=>p.name.toLowerCase()===h.name.toLowerCase());
+    const ovr=h.ca?Math.min(20,Math.max(1,Math.round(h.ca/10))):null;
+    if(ex){ ex.position=h.position||ex.position; ex.isGk=h.gk; if(ovr) ex.overall=ovr; up++; }
+    else{ store.players.push({id:'h'+Date.now().toString(36)+add,name:h.name,isGk:h.gk,position:h.position,stars:null,overall:ovr,personality:null}); add++; }
+  });
+  persist(); renderSquad();
+  document.getElementById('pullMsg').textContent=`Added ${add} and updated ${up} players from the Squad tab.`;
+};
+renderSquad();
+if(!storageOk) document.getElementById('pullMsg').textContent="This browser is blocking storage, so this squad won't be kept between visits.";
+</script>
+<script src="bridge.js"></script>
+</body>
+</html>

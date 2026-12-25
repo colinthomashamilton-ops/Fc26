@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-tool="budgets">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FMM27 Budget Editor</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#dbe1ea;--acc:#059669;--warn:#b45309;--warnbg:#fef3c7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#090e1a;--card:#101a2e;--ink:#e2e8f0;--mut:#94a3b8;--line:#25324b;--acc:#34d399;--warn:#fcd34d;--warnbg:#3a2e0a;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;padding:14px}
+h1{font-size:19px;margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;max-width:640px}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;max-width:640px}
+.mut{color:var(--mut);font-size:13px}
+button,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%;box-sizing:border-box}
+button{background:var(--acc);color:#04130d;border:0;font-weight:700;cursor:pointer}
+button:disabled{opacity:.4}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.row b{font-variant-numeric:tabular-nums}
+.chg{color:var(--acc)}
+#err{color:#dc2626;font-size:13px;margin-top:8px;white-space:pre-wrap}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<h1>FMM27 Budget Editor</h1>
+<div class="mut">Edits club finances in a .fms save. Everything runs in your browser.</div>
+<div class="warn" style="margin-top:10px">Unverified: the file layout comes from another editor's reverse-engineering and hasn't been tested on your save. Check the values below against the game before exporting, and keep a backup of your original save.</div>
+
+<div class="card">
+  <input id="file" type="file" accept=".fms,.txt,*/*">
+  <div id="err"></div>
+  <div id="meta" class="mut" style="margin-top:8px"></div>
+</div>
+
+<div class="card" id="ed" hidden>
+  <label for="q">Club (search by name)</label>
+  <input id="q" placeholder="e.g. Brighton">
+  <select id="sel" size="4" style="margin-top:6px"></select>
+  <div id="vals" style="margin-top:10px"></div>
+  <label>Bank balance</label><input id="f_balance" type="number" inputmode="numeric">
+  <label>Weekly wage budget</label><input id="f_wageBudget" type="number" inputmode="numeric">
+  <label>Transfer cash reserve</label><input id="f_cashReserve" type="number" inputmode="numeric">
+  <label>Transfer budget</label><input id="f_transferBudget" type="number" inputmode="numeric">
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="sync" type="checkbox" checked style="width:auto"> Also set the following projected budget fields (as the other editor does)</label>
+  <button id="apply" style="margin-top:12px">Stage changes for this club</button>
+</div>
+
+<div class="card" id="exp" hidden>
+  <div id="staged" class="mut">No staged changes.</div>
+  <button id="export" style="margin-top:10px" disabled>Export edited save</button>
+  <div class="mut" style="margin-top:8px">Exports as <b>name.fms.txt</b> because only certain file types can be saved here. Rename it in Files to remove the ".txt" before loading it in the game.</div>
+</div>
+
+<script>
+const TD=new TextDecoder('utf-8');
+const $=id=>document.getElementById(id);
+const fmt=n=>(n<0?'-':'')+'£'+Math.abs(n).toLocaleString('en-GB');
+const FIELDS={balance:[0,'Bank balance'],wageBudget:[9,'Weekly wage budget'],cashReserve:[33,'Transfer cash reserve'],transferBudget:[65,'Transfer budget']};
+
+function readStr(b,dv,p){if(p+4>b.length)return null;const l=dv.getUint32(p,true);if(l>300||p+4+l>b.length)return null;return{s:TD.decode(b.subarray(p+4,p+4+l)),n:p+4+l};}
+
+function parse(buf){
+  const b=new Uint8Array(buf),dv=new DataView(buf);let p=0;
+  const h1=readStr(b,dv,p);if(!h1)throw new Error('Not a recognised .fms header (club name missing).');
+  p=h1.n;const h2=readStr(b,dv,p);if(!h2)throw new Error('Header short name missing.');p=h2.n;
+  const h3=readStr(b,dv,p);if(!h3)throw new Error('Header abbreviation missing.');p=h3.n;
+  const managedId=dv.getUint32(p,true);p+=8;
+  const vm=TD.decode(b.subarray(0,Math.min(512,b.length))).match(/27\.\d+\.\d+[A-Za-z0-9.+_-]*/);
+  // string table
+  let st=-1,sc=0;
+  for(let o=0x100;o<Math.min(0x4000,b.length-64);o++){
+    const c=dv.getUint32(o,true);
+    if(c>=10000&&c<=250000){let q=o+4,ok=true;
+      for(let s=0;s<6;s++){const l=dv.getUint32(q,true);if(l<1||l>48||q+4+l>b.length){ok=false;break}
+        for(let k=0;k<l;k++)if(b[q+4+k]<32){ok=false;break}
+        if(!ok)break;q+=4+l}
+      if(ok){st=o;sc=c;break}}}
+  if(st<0)throw new Error('Could not locate the string table.');
+  p=st+4;for(let i=0;i<sc;i++){p+=4+dv.getUint32(p,true)}
+  // persons
+  while(p<b.length-12&&b[p]===0xff)p++;
+  const pc=dv.getUint32(p,true);p+=5;
+  for(let i=0;i<pc;i++){
+    const idx=dv.getUint32(p,true);if(idx!==i)throw new Error('Person table desync at '+i+' (0x'+p.toString(16)+')');
+    const n2=dv.getUint16(p+26,true);p+=28+2*n2+16+4+14+4;
+    const s=[0,4,8,12].map(k=>dv.getInt32(p+k,true));p+=16;
+    if(s.some(v=>v!==-1))p+=2;
+    p+=6;const l1=b[p];p+=1+3*l1;const l2=b[p];p+=1+3*l2;const nf=dv.getUint16(p,true);p+=2+8*nf;
+  }
+  // playerdata
+  while(p<b.length-8&&b[p]===0xff)p++;
+  const pdc=dv.getUint32(p,true);p+=4;
+  for(let i=0;i<pdc;i++){
+    if(dv.getUint32(p,true)!==i)throw new Error('PlayerData desync at '+i+' (0x'+p.toString(16)+')');
+    p+=82+19*b[p+78];
+  }
+  // clubs
+  let cs=-1,cc=0;const ce=Math.min(b.length-512,p+0x200000);
+  for(let o=p;o<ce;o++){
+    if(b[o]===0xff&&b[o+1]===0xff&&b[o+7]===0xff){
+      const c=dv.getUint32(o+8,true);
+      if(c>=1000&&c<=50000&&dv.getUint32(o+12,true)===0){
+        const u=dv.getUint32(o+16,true),l1=dv.getUint32(o+20,true);
+        if(u>=1&&u<=200000000&&l1>=2&&l1<=50&&b[o+24+l1]===0xff){
+          const l2=dv.getUint32(o+25+l1,true);
+          if(l2>=2&&l2<=50&&b[o+29+l1+l2]===0xff){cs=o+12;cc=c;break}}}}}
+  if(cs<0)throw new Error('Could not locate the clubs table.');
+  const clubs=new Array(cc);p=cs;
+  for(let i=0;i<cc;i++){
+    if(dv.getUint32(p,true)!==i)throw new Error('Club table desync at '+i+' (0x'+p.toString(16)+')');
+    p+=8;const a=readStr(b,dv,p);p=a.n+1;const c=readStr(b,dv,p);p=c.n+1;
+    p=readStr(b,dv,p).n;p=readStr(b,dv,p).n;p=readStr(b,dv,p).n;
+    const an=p;p=an+167;
+    if(b[p]===1){p+=1+1+4+2+4+8+8;const nh=b[p];p+=1+4*nh}else p+=1;
+    p+=4+8+1+2+20;
+    const ncl=dv.getUint16(p,true);p+=2+ncl*21;
+    const ns=dv.getUint16(p,true);p+=2+4*ns+123;
+    const ne=dv.getUint16(p,true);p+=2+ne*9+2;
+    clubs[i]={id:i,name:a.s,short:c.s,fin:-1};
+  }
+  // finances
+  let ft=-1;const fe=Math.min(b.length-100000,p+0x900000);
+  for(let o=p;o<fe;o++){
+    if(dv.getUint32(o,true)===cc&&b[o+119]===0xff&&b[o+120]===0xff&&b[o+121]===0xff&&b[o+122]===0xff&&b[o+251]===0xff&&b[o+252]===0xff){ft=o+4;break}}
+  if(ft<0)throw new Error('Could not locate the club finances table.');
+  let fp=ft+129;
+  for(let i=1;i<cc;i++){
+    const hu=b[fp];fp++;
+    if(hu===1){fp+=1+4+2+4+8+8;const nh=b[fp];fp+=1+4*nh}else if(hu!==0)break;
+    clubs[i].fin=fp;fp+=131;
+  }
+  return{b,dv,clubs,managedId,hdr:h1.s,ver:vm?vm[0]:'unknown',size:b.length};
+}
+
+let S=null,cur=null,staged=new Map(),fname='save.fms';
+const val=(c,f)=>Number(S.dv.getBigInt64(c.fin+FIELDS[f][0],true));
+
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('err').textContent='Reading '+f.name+'...';staged.clear();S=null;$('ed').hidden=$('exp').hidden=true;
+  try{
+    fname=f.name.replace(/\.txt$/i,'');
+    S=parse(await f.arrayBuffer());
+    const ok=S.clubs.filter(c=>c.fin>=0).length;
+    $('err').textContent='';
+    $('meta').textContent='Managed club: '+S.hdr+' | version '+S.ver+' | '+S.clubs.length.toLocaleString()+' clubs, '+ok.toLocaleString()+' with finance data | '+(S.size/1048576).toFixed(1)+' MB';
+    $('ed').hidden=$('exp').hidden=false;
+    $('q').value='';list();
+    const m=S.clubs[S.managedId];if(m&&m.fin>=0)pick(m);
+    refresh();
+  }catch(x){$('err').textContent='Could not read this save: '+x.message+'\nThe layout may differ from what this editor expects.'}
+});
+
+function list(){
+  const t=$('q').value.trim().toLowerCase(),sel=$('sel');sel.textContent='';
+  let n=0;for(const c of S.clubs){
+    if(c.fin<0)continue;if(t&&!(c.name+' '+c.short).toLowerCase().includes(t))continue;
+    const o=document.createElement('option');o.value=c.id;o.textContent=c.name;sel.appendChild(o);if(++n>=60)break}
+}
+$('q').addEventListener('input',()=>S&&list());
+$('sel').addEventListener('change',e=>pick(S.clubs[+e.target.value]));
+
+function pick(c){
+  cur=c;const v=$('vals');v.textContent='';
+  const h=document.createElement('div');h.style.fontWeight='700';h.textContent=c.name;v.appendChild(h);
+  for(const f in FIELDS){
+    const d=document.createElement('div');d.className='row';
+    const a=document.createElement('span');a.textContent=FIELDS[f][1]+' (in file)';
+    const x=document.createElement('b');x.textContent=fmt(val(c,f));
+    d.append(a,x);v.appendChild(d);
+    $('f_'+f).value=staged.has(c.id+':'+f)?staged.get(c.id+':'+f).n:val(c,f);
+  }
+}
+
+$('apply').addEventListener('click',()=>{
+  if(!cur)return;
+  for(const f in FIELDS){
+    const n=Math.round(Number($('f_'+f).value));
+    if(!isFinite(n))continue;
+    const k=cur.id+':'+f;
+    if(n===val(cur,f))staged.delete(k);else staged.set(k,{c:cur,f,n});
+  }
+  refresh();
+});
+
+function refresh(){
+  const s=$('staged');s.textContent='';
+  if(!staged.size){s.textContent='No staged changes.';$('export').disabled=true;return}
+  for(const{c,f,n}of staged.values()){
+    const d=document.createElement('div');d.className='row';
+    const a=document.createElement('span');a.textContent=c.name+' | '+FIELDS[f][1];
+    const x=document.createElement('b');x.className='chg';x.textContent=fmt(val(c,f))+' → '+fmt(n);
+    d.append(a,x);s.appendChild(d)}
+  $('export').disabled=false;
+}
+
+$('export').addEventListener('click',async()=>{
+  const out=new Uint8Array(S.b),dv=new DataView(out.buffer);
+  for(const{c,f,n}of staged.values()){
+    const off=c.fin+FIELDS[f][0],v=BigInt(n);
+    dv.setBigInt64(off,v,true);
+    if(f==='transferBudget'&&$('sync').checked)for(let k=1;k<=4;k++)dv.setBigInt64(off+k*8,v,true);
+  }
+  try{
+    const d=await hubDownloads();
+    if(!d){$('err').textContent='Saving files is not available in this view. Open the artifact in a browser or the Claude app.';return}
+    await d.save({filename:fname+'.txt',data:out});
+    hubEdited(fname,out);
+    $('err').textContent='';
+  }catch(x){$('err').textContent='Save did not complete: '+(x&&x.code?x.code:x)}
+});
+</script>
+<script src="bridge.js"></script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" data-tool="benchmarks">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FMM27 Attribute Benchmark Calculator</title>
+<meta name="claude:search" content="A calculator for Football Manager Mobile 27 that gives attribute benchmarks by league tier, position and tactical role (Poacher, Inside Forward, Ball Winning Midfielder, Central Defender, Wing-Back, etc.), then scores a player's entered attributes against that benchmark. Marks which roles' primary attributes are confirmed in-game vs estimated. Dark FM-style stats sheet with dropdowns and a results table.">
+<style>
+:root{
+  --bg:#0b1220; --panel:#131d30; --panel2:#1a2740; --border:#28395a;
+  --text:#e8edf5; --muted:#8fa0bd;
+  --good:#1e9e5a; --mid:#c9962b; --bad:#c0392b; --conf:#2563eb;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f2f5fa; --panel:#ffffff; --panel2:#eef2f8; --border:#d7e0ee;
+    --text:#13203a; --muted:#5a6b8a;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));
+  padding-top: calc(16px + env(safe-area-inset-top,0px));
+}
+h1{font-size:1.25rem;margin:0 0 4px}
+.sub{color:var(--muted);font-size:.85rem;margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.field{flex:1;min-width:160px}
+label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:4px}
+select,input{
+  width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);
+  background:var(--panel2);color:var(--text);font-size:.95rem;
+}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--border);font-size:.9rem}
+th{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase}
+.badge{display:inline-block;min-width:34px;text-align:center;padding:3px 7px;border-radius:6px;font-weight:700;color:#fff;background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:middle}
+.tag.confirmed{background:rgba(37,99,235,.18);color:#5b9bff;border:1px solid var(--conf)}
+.tag.estimated{background:rgba(201,150,43,.18);color:#dba53b;border:1px solid var(--mid)}
+.verdict{font-size:1.05rem;font-weight:700;margin-top:10px}
+.note{color:var(--muted);font-size:.78rem;margin-top:8px;line-height:1.4}
+.roleTitle{font-weight:700;margin-bottom:6px}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+
+<h1>FMM27 Attribute Benchmark Calculator</h1>
+<p class="sub">Pick a league tier, position and role to get the game's own primary attributes for that role, benchmarked for the tier — then score a player against them.</p>
+
+<div class="card">
+  <div class="row">
+    <div class="field">
+      <label>League tier</label>
+      <select id="league"></select>
+    </div>
+    <div class="field">
+      <label>Position</label>
+      <select id="position"></select>
+    </div>
+    <div class="field">
+      <label>Role</label>
+      <select id="role"></select>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="roleTitle" id="roleTitle"></div>
+  <table id="benchTable"><thead><tr><th>Primary attribute</th><th>Benchmark</th><th>Player</th></tr></thead><tbody></tbody></table>
+  <div class="verdict" id="verdict"></div>
+  <div class="note" id="posNote"></div>
+</div>
+
+<div class="note">
+<span class="tag confirmed">Confirmed</span> = primary attributes read directly from that role's in-game description in your save.
+<span class="tag estimated">Estimated</span> = not yet confirmed from your save — based on standard FM role conventions, so treat as a starting point, not gospel. Send a screenshot of that role's in-game description and I'll correct it.
+Benchmark = minimum value considered standard for the tier. Green = clears it, amber = within 2, red = below.
+</div>
+
+<script>
+const LEAGUES = [
+  {name:"Elite (Champions League contenders)", mult:1.15},
+  {name:"Top flight (Premier League, Bundesliga, La Liga, Serie A, Ligue 1)", mult:1.0},
+  {name:"Second tier (Championship, 2. Bundesliga, Serie B)", mult:0.85},
+  {name:"Third tier (League One, 3. Liga, Serie C)", mult:0.72},
+  {name:"Fourth tier (League Two, Regionalliga)", mult:0.62},
+  {name:"Non-league / semi-pro", mult:0.5}
+];
+const KEY_BASE = 14; // base value at Top flight (mult 1.0)
+
+// attrs: primary attributes exactly as the game states (confirmed) or best-estimate (not confirmed)
+const POSITIONS = {
+  GK: {
+    note: "GK-specific attributes (Reflexes, Handling, Kicking) haven't been confirmed from your save — send a keeper's role screen and I'll fix this properly.",
+    roles: {
+      "Goalkeeper": { attrs:["Aerial","Positioning","Decisions"], confirmed:false }
+    }
+  },
+  CB: {
+    roles: {
+      "Central Defender": { attrs:["Tackling","Positioning","Decisions","Strength","Aerial"], confirmed:true },
+      "Ball Playing Defender": { attrs:["Passing","Technique","Decisions","Tackling"], confirmed:false },
+      "No-Nonsense Centre-Back": { attrs:["Tackling","Aerial","Strength","Positioning"], confirmed:false },
+      "Wide Centre Back": { attrs:["Positioning","Pace","Tackling"], confirmed:false },
+      "Sweeper": { attrs:["Positioning","Pace","Decisions"], confirmed:false },
+      "Libero": { attrs:["Passing","Positioning","Technique","Decisions"], confirmed:false }
+    }
+  },
+  "FB/WB": {
+    roles: {
+      "Wing-Back": { attrs:["Stamina","Positioning","Pace","Crossing","Dribbling"], confirmed:true },
+      "Full-Back": { attrs:["Tackling","Positioning","Pace"], confirmed:false },
+      "Defensive Full Back": { attrs:["Tackling","Positioning","Strength"], confirmed:false },
+      "Inverted Full Back": { attrs:["Passing","Technique","Positioning"], confirmed:false },
+      "Inverted Wing Back": { attrs:["Passing","Technique","Positioning","Decisions"], confirmed:false }
+    }
+  },
+  DM: {
+    note: "Role list confirmed from your save's DM slot: Defensive Midfielder, Anchor, Roaming Playmaker, Deep Lying Playmaker, Ball Winning Midfielder, Box To Box Midfielder.",
+    roles: {
+      "Ball Winning Midfielder": { attrs:["Tackling","Positioning","Aerial","Strength","Decisions"], confirmed:true },
+      "Defensive Midfielder": { attrs:["Tackling","Positioning","Stamina"], confirmed:false },
+      "Anchor": { attrs:["Positioning","Tackling","Strength"], confirmed:false },
+      "Roaming Playmaker": { attrs:["Passing","Creativity","Movement"], confirmed:false },
+      "Deep Lying Playmaker": { attrs:["Passing","Decisions","Technique","Creativity"], confirmed:false },
+      "Box To Box Midfielder": { attrs:["Stamina","Tackling","Passing","Dribbling"], confirmed:false }
+    }
+  },
+  "Central Midfield (CM/AM)": {
+    note: "Covers the CM/AM role list as it appears in your save (CM and AM slots share this list).",
+    roles: {
+      "Ball Winning Midfielder": { attrs:["Tackling","Positioning","Aerial","Strength","Decisions"], confirmed:true },
+      "Central Midfielder": { attrs:["Passing","Tackling","Stamina"], confirmed:false },
+      "Anchor": { attrs:["Positioning","Tackling","Strength"], confirmed:false },
+      "Box To Box Midfielder": { attrs:["Stamina","Tackling","Passing","Dribbling"], confirmed:false },
+      "Roaming Playmaker": { attrs:["Passing","Creativity","Movement"], confirmed:false },
+      "Deep Lying Playmaker": { attrs:["Passing","Decisions","Technique","Creativity"], confirmed:false },
+      "Advanced Playmaker": { attrs:["Passing","Creativity","Technique","Decisions"], confirmed:false }
+    }
+  },
+  Winger: {
+    roles: {
+      "Inside Forward": { attrs:["Shooting","Dribbling","Movement","Pace","Decisions","Passing"], confirmed:true },
+      "Winger": { attrs:["Pace","Crossing","Dribbling"], confirmed:false },
+      "Advanced Playmaker": { attrs:["Passing","Creativity","Technique","Decisions"], confirmed:false },
+      "Inverted Winger": { attrs:["Dribbling","Technique","Shooting"], confirmed:false }
+    }
+  },
+  ST: {
+    roles: {
+      "Pressing Forward": { attrs:["Movement","Decisions","Strength","Tackling","Teamwork"], confirmed:true },
+      "Poacher": { attrs:["Movement","Shooting","Pace"], confirmed:false },
+      "Deep Lying Forward": { attrs:["Passing","Creativity","Movement"], confirmed:false },
+      "Complete Forward": { attrs:["Shooting","Dribbling","Technique","Movement"], confirmed:false },
+      "Trequartista": { attrs:["Creativity","Dribbling","Technique"], confirmed:false },
+      "Target Forward": { attrs:["Aerial","Strength","Shooting"], confirmed:false },
+      "Advanced Forward": { attrs:["Shooting","Movement","Pace"], confirmed:false }
+    }
+  }
+};
+
+const leagueSel = document.getElementById("league");
+const posSel = document.getElementById("position");
+const roleSel = document.getElementById("role");
+const tbody = document.querySelector("#benchTable tbody");
+const verdictEl = document.getElementById("verdict");
+const posNoteEl = document.getElementById("posNote");
+const roleTitleEl = document.getElementById("roleTitle");
+
+LEAGUES.forEach((l,i)=>{
+  const o=document.createElement("option"); o.value=i; o.textContent=l.name; leagueSel.appendChild(o);
+});
+Object.keys(POSITIONS).forEach(p=>{
+  const o=document.createElement("option"); o.value=p; o.textContent=p; posSel.appendChild(o);
+});
+
+function fillRoles(){
+  roleSel.innerHTML="";
+  const roles = POSITIONS[posSel.value].roles;
+  Object.keys(roles).forEach(r=>{
+    const o=document.createElement("option"); o.value=r; o.textContent=r + (roles[r].confirmed ? " ✓" : ""); roleSel.appendChild(o);
+  });
+}
+
+function render(){
+  const mult = LEAGUES[leagueSel.value].mult;
+  const pos = posSel.value;
+  const role = roleSel.value;
+  const roleData = POSITIONS[pos].roles[role];
+
+  roleTitleEl.innerHTML = role + ' <span class="tag ' + (roleData.confirmed ? "confirmed" : "estimated") + '">' + (roleData.confirmed ? "Confirmed" : "Estimated") + '</span>';
+
+  tbody.innerHTML="";
+  roleData.attrs.forEach(attr=>{
+    const bench = Math.round(KEY_BASE*mult);
+    const tr=document.createElement("tr");
+    tr.innerHTML = '<td>'+attr+'</td><td><span class="badge">'+bench+'+</span></td>'+
+      '<td><input type="number" min="1" max="20" data-attr="'+attr+'" data-bench="'+bench+'" oninput="updateVerdict()"></td>';
+    tbody.appendChild(tr);
+  });
+
+  posNoteEl.textContent = POSITIONS[pos].note || "";
+  verdictEl.textContent="";
+}
+
+window.updateVerdict = function(){
+  const inputs = [...document.querySelectorAll("#benchTable input")];
+  const filled = inputs.filter(i=>i.value!=="");
+  if(filled.length===0){ verdictEl.textContent=""; return; }
+  let hit=0;
+  filled.forEach(i=>{
+    const val=Number(i.value), bench=Number(i.dataset.bench);
+    if(val>=bench){ i.style.borderColor="var(--good)"; hit++; }
+    else if(val>=bench-2){ i.style.borderColor="var(--mid)"; }
+    else{ i.style.borderColor="var(--bad)"; }
+  });
+  const pct = hit/filled.length;
+  let msg, color;
+  if(pct===1){ msg="Clears every primary attribute benchmark — a strong fit for this role at this level."; color="var(--good)"; }
+  else if(pct>=0.5){ msg="Mixed fit — usable but has a real gap against the benchmark."; color="var(--mid)"; }
+  else { msg="Below benchmark on most primary attributes — not a natural fit for this role here."; color="var(--bad)"; }
+  verdictEl.textContent = msg;
+  verdictEl.style.color = color;
+};
+
+posSel.addEventListener("change", ()=>{ fillRoles(); render(); });
+roleSel.addEventListener("change", render);
+leagueSel.addEventListener("change", render);
+
+fillRoles();
+render();
+</script>
+<script src="bridge.js"></script>
+</body>
+</html>

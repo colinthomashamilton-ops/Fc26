@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en" data-tool="bulk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FMM27 Player Editor</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#dbe1ea;--acc:#059669;--warn:#b45309;--warnbg:#fef3c7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#090e1a;--card:#101a2e;--ink:#e2e8f0;--mut:#94a3b8;--line:#25324b;--acc:#34d399;--warn:#fcd34d;--warnbg:#3a2e0a;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;padding:14px}
+h1{font-size:19px;margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;max-width:680px}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;max-width:680px;margin-top:10px}
+.mut{color:var(--mut);font-size:13px}
+button,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%;box-sizing:border-box}
+button{background:var(--acc);color:#04130d;border:0;font-weight:700;cursor:pointer}
+button.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:600}
+button:disabled{opacity:.4}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl{cursor:pointer}
+.pl:hover{background:var(--bg)}
+.chg{color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%;box-sizing:border-box}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.g label{margin:0;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.g input{width:64px;padding:6px 8px}
+h3{font-size:14px;margin:14px 0 6px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+#err{color:#dc2626;font-size:13px;margin-top:8px;white-space:pre-wrap}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<h1>FMM27 Player Editor</h1>
+<div class="mut">Edits ability, attributes, hidden mentals and positions in a .fms save. Everything runs in your browser.</div>
+<div class="warn">Offsets come from another editor's reverse-engineering. They read sensibly on a test save (Haaland ST 20, left foot 20; Laborda GK 20), but writing hasn't been tested except where you've confirmed it. Six attributes are confirmed against the game (Pace, Strength, Stamina, Technique, Aggression, Leadership). The other in-game attributes aren't mapped yet: use the Calibrate button to find them. Keep a backup.</div>
+
+<div class="card">
+  <input id="file" type="file" accept=".fms,.txt,*/*">
+  <div id="err"></div>
+  <div id="meta" class="mut" style="margin-top:8px"></div>
+</div>
+
+<div class="card" id="srch" hidden>
+  <label for="q">Player name</label><input id="q" placeholder="e.g. Haaland" autocomplete="off">
+  <div class="two"><div><label>Club contains</label><input id="fc" placeholder="e.g. Rangers"></div>
+  <div><label>Best position</label><select id="fp"><option value="">Any</option></select></div>
+  <div><label>Min CA</label><input id="fca" type="number" inputmode="numeric" placeholder="0"></div>
+  <div><label>Min PA</label><input id="fpa" type="number" inputmode="numeric" placeholder="0"></div>
+  <div><label>Born from</label><input id="fy1" type="number" inputmode="numeric" placeholder="e.g. 2010"></div>
+  <div><label>Sort by</label><select id="so"><option value="pa">PA</option><option value="ca">CA</option><option value="name">Name</option></select></div></div>
+  <div class="two"><div><label>My club reputation</label><input id="mr" type="number" inputmode="numeric"></div>
+  <div><label>Reputation margin</label><input id="mg" type="number" inputmode="numeric" value="0"></div></div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="jn" type="checkbox" style="width:auto"> Only players who would join my club (by reputation)</label>
+  <div id="jnote" class="mut"></div>
+  <div class="btns"><button class="alt" id="mine">My club's squad</button><button class="alt" id="go">Search</button></div>
+  <div id="cnt" class="mut" style="margin-top:8px"></div>
+  <div id="list"></div>
+</div>
+
+<div class="card" id="bulk" hidden>
+  <div style="font-weight:700">Bulk edit all results</div>
+  <div class="three"><select id="bt"></select><input id="bv" type="number" inputmode="numeric" placeholder="Value"><button id="bgo">Apply</button></div>
+  <div id="bmsg" class="mut" style="margin-top:6px"></div>
+</div>
+
+<div class="card" id="ed" hidden>
+  <div id="pname" style="font-weight:700"></div>
+  <div id="pinfo" class="mut"></div>
+  <div id="fields"></div>
+  <button id="apply" style="margin-top:12px">Stage changes for this player</button>
+  <button id="cal" class="alt" style="margin-top:8px">Calibrate: set unmapped bytes to 3-18</button>
+  <div class="mut" id="calnote" style="margin-top:6px"></div>
+</div>
+
+<div class="card" id="exp" hidden>
+  <div id="staged" class="mut">No staged changes.</div>
+  <button id="export" style="margin-top:10px" disabled>Export edited save</button>
+  <div class="mut" style="margin-top:8px">Exports as <b>name.fms.txt</b> because only certain file types can be saved here. Rename it to remove the ".txt" before loading it in the game.</div>
+</div>
+
+<script>
+const TD=new TextDecoder('utf-8');
+const $=id=>document.getElementById(id);
+const s32=(dv,p)=>dv.getInt32(p,true), u32=(dv,p)=>dv.getUint32(p,true), u16=(dv,p)=>dv.getUint16(p,true);
+function readStr(b,dv,p){if(p+4>b.length)return null;const l=dv.getUint32(p,true);if(l>300||p+4+l>b.length)return null;return{s:TD.decode(b.subarray(p+4,p+4+l)),n:p+4+l};}
+
+function parse(buf){
+  const b=new Uint8Array(buf),dv=new DataView(buf);let p=0;
+  const h1=readStr(b,dv,p);if(!h1)throw new Error('Not a recognised .fms header.');
+  p=h1.n;p=readStr(b,dv,p).n;p=readStr(b,dv,p).n;
+  const managedId=u32(dv,p);p+=8;
+  const vm=TD.decode(b.subarray(0,Math.min(512,b.length))).match(/27\.\d+\.\d+[A-Za-z0-9.+_-]*/);
+  let st=-1,sc=0;
+  for(let o=0x100;o<Math.min(0x4000,b.length-64);o++){
+    const c=u32(dv,o);
+    if(c>=10000&&c<=250000){let q=o+4,ok=true;
+      for(let s=0;s<6;s++){const l=u32(dv,q);if(l<1||l>48||q+4+l>b.length){ok=false;break}
+        for(let k=0;k<l;k++)if(b[q+4+k]<32){ok=false;break}
+        if(!ok)break;q+=4+l}
+      if(ok){st=o;sc=c;break}}}
+  if(st<0)throw new Error('Could not locate the string table.');
+  const strs=new Array(sc);p=st+4;
+  for(let i=0;i<sc;i++){const l=u32(dv,p);strs[i]=TD.decode(b.subarray(p+4,p+4+l));p+=4+l}
+  while(p<b.length-12&&b[p]===0xff)p++;
+  const pc=u32(dv,p);p+=5;
+  const pd2per=new Map();
+  for(let i=0;i<pc;i++){
+    if(u32(dv,p)!==i)throw new Error('Person table desync at '+i);
+    const fn=s32(dv,p+8),ln=s32(dv,p+12),cn=s32(dv,p+16),dob=u16(dv,p+22);
+    const n2=u16(dv,p+26);p+=28+2*n2+16;
+    const club=s32(dv,p);p+=4;const hid=p+6;p+=14;
+    const pd=s32(dv,p);p+=4;
+    const s=[0,4,8,12].map(k=>s32(dv,p+k));p+=16;
+    if(s.some(v=>v!==-1))p+=2;
+    p+=6;const l1=b[p];p+=1+3*l1;const l2=b[p];p+=1+3*l2;const nf=u16(dv,p);p+=2+8*nf;
+    if(pd>=0)pd2per.set(pd,{id:i,fn,ln,cn,dob,club,hid});
+  }
+  while(p<b.length-8&&b[p]===0xff)p++;
+  const pdc=u32(dv,p);p+=4;
+  const pls=[];
+  for(let i=0;i<pdc;i++){
+    if(u32(dv,p)!==i)throw new Error('PlayerData desync at '+i);
+    const per=pd2per.get(i);
+    if(per)pls.push({pd:i,per,off:p,hid:per.hid,ca:u16(dv,p+59),pa:u16(dv,p+61),rep:u16(dv,p+65)});
+    p+=82+19*b[p+78];
+  }
+  // clubs (names only)
+  let cs=-1,cc=0;const ce=Math.min(b.length-512,p+0x200000);
+  for(let o=p;o<ce;o++){
+    if(b[o]===0xff&&b[o+1]===0xff&&b[o+7]===0xff){
+      const c=u32(dv,o+8);
+      if(c>=1000&&c<=50000&&u32(dv,o+12)===0){
+        const u=u32(dv,o+16),l1=u32(dv,o+20);
+        if(u>=1&&u<=200000000&&l1>=2&&l1<=50&&b[o+24+l1]===0xff){
+          const l2=u32(dv,o+25+l1);
+          if(l2>=2&&l2<=50&&b[o+29+l1+l2]===0xff){cs=o+12;cc=c;break}}}}}
+  if(cs<0)throw new Error('Could not locate the clubs table.');
+  const cname=new Map(),crep=new Map();p=cs;
+  for(let i=0;i<cc;i++){
+    if(u32(dv,p)!==i)throw new Error('Club table desync at '+i);
+    p+=8;const a=readStr(b,dv,p);p=a.n+1;const c=readStr(b,dv,p);p=c.n+1;
+    p=readStr(b,dv,p).n;p=readStr(b,dv,p).n;p=readStr(b,dv,p).n;
+    p+=167;
+    if(b[p]===1){p+=1+1+4+2+4+8+8;const nh=b[p];p+=1+4*nh}else p+=1;
+    p+=4+8+1;crep.set(i,u16(dv,p));p+=2+20;
+    const ncl=u16(dv,p);p+=2+ncl*21;
+    const ns=u16(dv,p);p+=2+4*ns+123;
+    const ne=u16(dv,p);p+=2+ne*9+2;
+    cname.set(i,a.s);
+  }
+  // name maps
+  let lnB=-1,lnC=0,fnB=0,fnC=0,cnB=0,cnC=0;
+  for(let o=p;o<b.length-1024;o++){
+    if(b[o]===0xff&&b[o+7]===0xff){
+      const cnt=u32(dv,o+8);
+      if(cnt>=15000&&cnt<=150000){const b0=o+12;
+        if(b0+cnt*16+32<b.length){
+          const s0=u32(dv,b0),i0=u32(dv,b0+4),s1=u32(dv,b0+16),i1=u32(dv,b0+20),i2=u32(dv,b0+36);
+          if(i0===0&&i1===1&&i2===2&&s0<sc&&s1<sc){
+            lnB=b0;lnC=cnt;let q=b0+cnt*16,q2=q;
+            while(q2<q+16&&b[q2]===0xff)q2++;
+            fnC=u32(dv,q2);fnB=q2+4;
+            q=fnB+fnC*16;let q3=q;
+            while(q3<q+16&&b[q3]===0xff)q3++;
+            cnC=u32(dv,q3);cnB=q3+4;break}}}}}
+  if(lnB<0)throw new Error('Could not locate the name tables.');
+  for(const x of pls){
+    const r=x.per;let n='';
+    if(r.cn>=0&&r.cn<cnC){const si=u32(dv,cnB+r.cn*16);if(si<sc)n=strs[si]}
+    if(!n){const f=(r.fn>=0&&r.fn<fnC)?strs[u32(dv,fnB+r.fn*16)]||'':'';
+      const l=(r.ln>=0&&r.ln<lnC)?strs[u32(dv,lnB+r.ln*16)]||'':'';n=(f+' '+l).trim()}
+    x.name=n||('Player #'+r.id);x.low=x.name.toLowerCase();
+    x.club=r.club>=0?(cname.get(r.club)||'Club '+r.club):'No club';
+  }
+  const idx=new Map();pls.forEach((x,i)=>idx.set(x.pd,i));
+  return{b,dv,pls,idx,crep,managedId,hdr:h1.s,ver:vm?vm[0]:'unknown',size:b.length};
+}
+
+const FD=[];
+FD.push({k:'ca',l:'Current ability (CA)',g:'Ability',o:59,w:2,mx:200,b:'pd'},{k:'pa',l:'Potential ability (PA)',g:'Ability',o:61,w:2,mx:200,b:'pd'});
+[['pace','Pace',18],['strength','Strength',19],['stamina','Stamina',20],['technique','Technique',21],['aggression','Aggression',23],['leadership','Leadership',26]].forEach(a=>FD.push({k:a[0],l:a[1],g:'Attributes (confirmed, 1-20)',o:a[2],w:1,mx:20,b:'pd'}));
+const UNM=[12,13,14,15,16,17,22,24,25,27,28,29,30,33,34,37];
+UNM.forEach(o=>FD.push({k:'u'+o,l:'Byte '+o,g:'Not yet mapped (experimental bytes)',o:o,w:1,mx:20,b:'pd'}));
+['Adaptability','Ambition','Controversy','Loyalty','Pressure','Professionalism','Sportsmanship','Temperament'].forEach((n,i)=>FD.push({k:'h'+i,l:n,g:'Hidden mentals (1-20)',o:i,w:1,mx:20,b:'hid'}));
+const PS=['GK','SW','DL','DC','DR','DM','ML','MC','MR','AML','AMC','AMR','ST','WBL','WBR'];
+PS.forEach((n,i)=>FD.push({k:'p'+n,l:n,g:'Position ratings (1-20)',o:42+i,w:1,mx:20,b:'pd'}));
+const FK={};FD.forEach(f=>FK[f.k]=f);
+const addr=(x,f)=>(f.b==='hid'?x.hid:x.off)+f.o;
+const fv=(x,f)=>f.w===2?S.dv.getUint16(addr(x,f),true):S.b[addr(x,f)];
+const sv=(x,f)=>{const m=staged.get(x.pd);return m&&m.has(f.k)?m.get(f.k):fv(x,f)};
+function stage(x,f,v){v=Math.min(f.mx,Math.max(1,Math.round(v)));if(!isFinite(v))return;
+  let m=staged.get(x.pd);
+  if(v===fv(x,f)){if(m){m.delete(f.k);if(!m.size)staged.delete(x.pd)}return}
+  if(!m){m=new Map();staged.set(x.pd,m)}m.set(f.k,v)}
+
+let S=null,cur=null,staged=new Map(),fname='save.fms',res=[],armed=false,page=0;
+function prep(){
+  for(const x of S.pls){let bi=0,bv=0;for(let i=0;i<15;i++){const v=S.b[x.off+42+i];if(v>bv){bv=v;bi=i}}x.best=PS[bi]}
+}
+const row=x=>{const d=document.createElement('div');d.className='row pl';
+  const a=document.createElement('span');a.textContent=x.name+' ('+x.club+', '+x.best+', rep '+x.rep+', b. '+x.per.dob+')';
+  const v=document.createElement('b');v.textContent=sv(x,FK.ca)+' / '+sv(x,FK.pa);
+  if(staged.has(x.pd))v.className='chg';
+  d.append(a,v);d.addEventListener('click',()=>pick(x));return d};
+const PG=25;
+function pg(n){page=n;render(1);$('cnt').scrollIntoView({behavior:'smooth',block:'start'})}
+function bar(pages){const d=document.createElement('div');d.className='three';
+  const pv=document.createElement('button');pv.className='alt';pv.textContent='◀ Prev';pv.disabled=page<=0;pv.addEventListener('click',()=>pg(page-1));
+  const j=document.createElement('input');j.type='number';j.inputMode='numeric';j.placeholder='Page '+(page+1)+'/'+pages;j.addEventListener('change',()=>{const n=Math.round(+j.value);if(n>=1&&n<=pages)pg(n-1)});
+  const nx=document.createElement('button');nx.className='alt';nx.textContent='Next ▶';nx.disabled=page>=pages-1;nx.addEventListener('click',()=>pg(page+1));
+  d.append(pv,j,nx);return d}
+function render(keep){const L=$('list');L.textContent='';
+  const pages=Math.max(1,Math.ceil(res.length/PG));page=Math.min(page,pages-1);
+  $('cnt').textContent=res.length.toLocaleString()+' match'+(res.length===1?'':'es')+' | page '+(page+1)+' of '+pages;
+  if(pages>1)L.appendChild(bar(pages));
+  res.slice(page*PG,page*PG+PG).forEach(x=>L.appendChild(row(x)));
+  if(pages>1)L.appendChild(bar(pages));
+  $('bulk').hidden=!res.length;$('bgo').textContent='Apply to '+res.length.toLocaleString();if(!keep){armed=false;$('bmsg').textContent=''}}
+function search(mineOnly){
+  if(!S)return;
+  const t=$('q').value.trim().toLowerCase(),c=$('fc').value.trim().toLowerCase(),pos=$('fp').value,
+   mc=+$('fca').value||0,mp=+$('fpa').value||0,y1=+$('fy1').value||0,so=$('so').value,jn=$('jn').checked,lim=(+$('mr').value||0)+(+$('mg').value||0);
+  res=S.pls.filter(x=>(!mineOnly||x.per.club===S.managedId)&&(!t||x.low.includes(t))&&(!c||x.club.toLowerCase().includes(c))&&(!pos||x.best===pos)&&x.ca>=mc&&x.pa>=mp&&x.per.dob>=y1&&(!jn||(x.rep<=lim&&x.per.club!==S.managedId)));
+  res.sort(so==='name'?(a,b)=>a.name.localeCompare(b.name):so==='ca'?(a,b)=>b.ca-a.ca||b.pa-a.pa:(a,b)=>b.pa-a.pa||b.ca-a.ca);
+  page=0;render()}
+$('go').addEventListener('click',()=>search(false));
+$('mine').addEventListener('click',()=>search(true));
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search(false)});
+
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('err').textContent='Reading '+f.name+'...';staged.clear();S=null;cur=null;res=[];
+  $('srch').hidden=$('ed').hidden=$('exp').hidden=$('bulk').hidden=true;
+  try{
+    fname=f.name.replace(/\.txt$/i,'');
+    S=parse(await f.arrayBuffer());prep();
+    $('err').textContent='';
+    $('meta').textContent='Managed club: '+S.hdr+' | version '+S.ver+' | '+S.pls.length.toLocaleString()+' players | '+(S.size/1048576).toFixed(1)+' MB';
+    const sel=$('fp');sel.length=1;PS.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;sel.appendChild(o)});
+    const bt=$('bt');bt.textContent='';
+    [['ca','Set CA'],['pa','Set PA'],['attr','Set all attributes'],['hid','Set all hidden mentals']].forEach(a=>{const o=document.createElement('option');o.value=a[0];o.textContent=a[1];bt.appendChild(o)});
+    const mrp=S.crep.get(S.managedId)||0;$('mr').value=mrp;
+    $('jnote').textContent='Your club reputation in the file: '+mrp+' (editable). A rough guide only: in the game, willingness to join also depends on wages, playing time and more.';
+    $('srch').hidden=$('exp').hidden=false;refresh();
+  }catch(x){$('err').textContent='Could not read this save: '+x.message+'\nThe layout may differ from what this editor expects.'}
+});
+
+function pick(x){
+  cur=x;$('ed').hidden=false;$('pname').textContent=x.name;
+  $('pinfo').textContent=x.club+' | born '+x.per.dob+' | best position '+x.best;
+  const box=$('fields');box.textContent='';let g='',grid=null;
+  for(const f of FD){
+    if(f.g!==g){g=f.g;const h=document.createElement('h3');h.textContent=g;box.appendChild(h);grid=document.createElement('div');grid.className='g';box.appendChild(grid)}
+    const lb=document.createElement('label');lb.textContent=f.l;
+    const i=document.createElement('input');i.type='number';i.inputMode='numeric';i.id='i_'+f.k;i.min=1;i.max=f.mx;i.value=sv(x,f);i.dataset.o=i.value;
+    if(f.mx===20&&(fv(x,f)>20||fv(x,f)<1)){i.readOnly=true;i.style.opacity='.45';lb.title='Not a 1-20 value in this save, so it is locked'}
+    lb.appendChild(i);grid.appendChild(lb)}
+  $('ed').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function doApply(){
+  if(!cur)return;
+  for(const f of FD){const i=$('i_'+f.k);if(i&&!i.readOnly&&i.value!==''&&Number(i.value)!==Number(i.dataset.o))stage(cur,f,Number(i.value))}
+  for(const f of FD){const i=$('i_'+f.k);if(i){i.value=sv(cur,f);i.dataset.o=i.value}}
+  render();refresh();
+}
+$('apply').addEventListener('click',doApply);
+function doCal(){
+  if(!cur)return;const skipped=[];
+  UNM.forEach((o,i)=>{const f=FK['u'+o];const cv=fv(cur,f);
+    if(cv>20||cv<1){skipped.push(o);return}
+    stage(cur,f,3+i);const inp=$('i_'+f.k);if(inp){inp.value=sv(cur,f);inp.dataset.o=inp.value}});
+  render();refresh();
+  $('calnote').textContent='Staged the unmapped bytes as 3,4,5,... in offset order (byte 12=3, 13=4, ... 37=18).'+(skipped.length?' Skipped bytes '+skipped.join(', ')+' because they hold non 1-20 values for this player.':'')+' Export, load the save in the game, open this player and send me a screenshot of his attribute page.';
+}
+$('cal').addEventListener('click',doCal);
+$('bgo').addEventListener('click',()=>{
+  const v=Number($('bv').value);if(!res.length||!isFinite(v)||$('bv').value===''){$('bmsg').textContent='Enter a value first.';return}
+  if(!armed){armed=true;$('bgo').textContent='Tap again to confirm ('+res.length.toLocaleString()+' players)';return}
+  const t=$('bt').value,fs=t==='attr'?FD.filter(f=>f.g.startsWith('Attributes')):t==='hid'?FD.filter(f=>f.b==='hid'):[FK[t]];
+  const lim=res.slice(0,5000);
+  for(const x of lim)for(const f of fs)stage(x,f,v);
+  armed=false;$('bmsg').textContent='Staged '+lim.length.toLocaleString()+' players. Review below, then export.';
+  render();$('bmsg').textContent='Staged '+lim.length.toLocaleString()+' players. Review below, then export.';refresh();
+});
+function refresh(){
+  const s=$('staged');s.textContent='';
+  if(!staged.size){s.textContent='No staged changes.';$('export').disabled=true;return}
+  let n=0;for(const m of staged.values())n+=m.size;
+  const sum=document.createElement('div');sum.className='row';
+  const a=document.createElement('span');a.textContent='Staged: '+staged.size.toLocaleString()+' players';
+  const v=document.createElement('b');v.className='chg';v.textContent=n.toLocaleString()+' values';sum.append(a,v);s.appendChild(sum);
+  let k=0;for(const [pd,m] of staged){if(k++>=8)break;const x=S.pls[S.idx.get(pd)];
+    const d=document.createElement('div');d.className='row';
+    const a2=document.createElement('span');a2.textContent=x.name;
+    const v2=document.createElement('b');v2.className='chg';v2.textContent=[...m.keys()].slice(0,3).map(q=>FK[q].l.split(' (')[0]+' '+fv(x,FK[q])+'→'+m.get(q)).join(', ')+(m.size>3?' +'+(m.size-3):'');
+    d.append(a2,v2);s.appendChild(d)}
+  $('export').disabled=false;
+}
+$('export').addEventListener('click',async()=>{
+  const out=new Uint8Array(S.b),dv=new DataView(out.buffer);
+  for(const [pd,m] of staged){const x=S.pls[S.idx.get(pd)];
+    for(const [k,v] of m){const f=FK[k],a=addr(x,f);if(f.w===2)dv.setUint16(a,v,true);else out[a]=v}}
+  try{
+    const d=await hubDownloads();
+    if(!d){$('err').textContent='Saving files is not available in this view. Open the artifact in a browser or the Claude app.';return}
+    await d.save({filename:fname+'.txt',data:out});
+    hubEdited(fname,out);
+    $('err').textContent='';
+  }catch(x){$('err').textContent='Save did not complete: '+(x&&x.code?x.code:x)}
+});
+</script>
+<script src="bridge.js"></script>
+</body>
+</html>
