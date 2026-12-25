@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FM Manager Hub</title>
-<meta name="claude:search" content="An all-in-one Football Manager companion in a dark, FM-style club screen. Import a squad export or a saved file, browse a sortable squad table, enter player attributes to see role fit, compare players in a role matrix and head to head, and build a counter-tactic against an opponent. Export everything as one save file to reload later. Also called a squad tracker, role finder or tactics planner.">
+<meta name="claude:search" content="An all-in-one Football Manager companion in a dark, FM-style club screen. Import a squad export, a saved file or screenshots, browse a sortable squad table, see each player's role fit, compare players, pick a best XI on a pitch with a depth chart, and build a counter-tactic. Export everything as one save file. Also called a squad tracker, role finder, team selector or tactics planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -128,6 +128,35 @@ tbody tr:hover td{background:var(--panel2)}
 .msg{font-size:15px;margin-top:8px;min-height:1.4em}
 .msg.ok{color:var(--acc)}.msg.err{color:var(--bad)}
 
+/* screenshot reader */
+.shot{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:14px;align-items:start}
+.shot img{width:100%;border-radius:8px;border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:14px}
+.chip b{color:var(--acc)}
+@media(max-width:640px){.shot{grid-template-columns:minmax(0,1fr)}}
+
+/* team */
+.pitch{position:relative;width:100%;max-width:560px;aspect-ratio:68/88;margin:0 auto;border-radius:12px;overflow:hidden;
+  background:repeating-linear-gradient(180deg,#1f6b3a 0 11.1%,#23753f 11.1% 22.2%);border:2px solid #4c9a63}
+.pitch .ln{position:absolute;border:2px solid rgba(255,255,255,.35)}
+.pc{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;width:96px;text-align:center;cursor:pointer;background:none;border:0;padding:0;color:#fff}
+.pc .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px;border:2px solid #fff;background:#0b1220;color:#fff}
+.pc .dot.g{background:#0f5132;color:#7df2a7}.pc .dot.a{background:#5a4a0c;color:#ffe08a}.pc .dot.r{background:#5c1a1a;color:#ffb3a8}.pc .dot.e{background:rgba(0,0,0,.35);border-style:dashed}
+.pc .nm{font-size:13px;font-weight:700;line-height:1.1;text-shadow:0 1px 2px #000;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .rl{font-size:12px;opacity:.85;text-shadow:0 1px 2px #000}
+.pc.pin .dot{box-shadow:0 0 0 3px var(--acc)}
+.flag{display:inline-block;white-space:nowrap;font-size:13px;font-weight:700;border-radius:5px;padding:1px 6px;margin-top:4px}
+.xi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px}
+@media(max-width:1300px){.xi{grid-template-columns:minmax(0,1fr)}}
+.flag.r{background:#3a1a1a;color:#f0a39a}.flag.a{background:#3a3a1a;color:#e8d98b}
+.dep td,.dep th{padding:8px 8px;font-size:15px;white-space:normal;vertical-align:top}
+.dep select{min-height:38px;padding:4px 6px;font-size:15px;max-width:190px}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.kpi b{display:block;font-size:26px;line-height:1.1}
+.kpi small{color:var(--mut);font-size:14px}
+
 @media(max-width:640px){
   body{flex-direction:column}
   nav{order:2;position:sticky;bottom:0;width:100%;flex-direction:row;justify-content:space-around;padding:4px 0 calc(4px + env(safe-area-inset-bottom,0px));border-right:0;border-top:1px solid var(--line);z-index:5}
@@ -137,6 +166,11 @@ tbody tr:hover td{background:var(--panel2)}
   .stats{margin-left:0}
   section{padding:12px 12px 30px}
   th,td{padding:9px 10px;font-size:15px}
+  .pc{width:76px}.pc .dot{width:36px;height:36px;font-size:15px}.pc .nm{font-size:12px;max-width:76px}.pc .rl{font-size:11px}
+  .dep thead{display:none}
+  .dep tr{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .dep td{border:0;padding:0}.dep td:first-child{grid-row:span 3}
+  .dep select{max-width:100%;width:100%}
 }
 @media(prefers-reduced-motion:no-preference){nav a,.btn{transition:background .15s,color .15s}}
 </style>
@@ -146,6 +180,7 @@ tbody tr:hover td{background:var(--panel2)}
   <a href="#squad" data-v="squad"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>Squad</a>
   <a href="#player" data-v="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Player</a>
   <a href="#roles" data-v="roles"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Roles</a>
+  <a href="#team" data-v="team"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.5"/><path d="M9 2v3h6V2M9 22v-3h6v3"/></svg>Best XI</a>
   <a href="#tactics" data-v="tactics"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/></svg>Tactics</a>
   <a href="#save" data-v="save"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>Save</a>
 </nav>
@@ -188,7 +223,10 @@ tbody tr:hover td{background:var(--panel2)}
       <select id="plPick" style="flex:1;max-width:360px"></select>
       <button class="btn sec" id="plNew">New player</button>
       <button class="btn bad" id="plDel">Delete player</button>
+      <button class="btn" id="plShot" hidden>Read from screenshot</button>
+      <input type="file" id="plShotFile" accept="image/png,image/jpeg,image/webp" multiple hidden>
     </div>
+    <div id="plShotBox"></div>
     <div id="plBody"></div>
   </section>
 
@@ -205,6 +243,25 @@ tbody tr:hover td{background:var(--panel2)}
       <h3>Head to head</h3>
       <div class="row"><select id="hA" style="flex:1"></select><select id="hB" style="flex:1"></select></div>
       <div class="scroll" id="hx" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section id="v-team">
+    <div class="row" style="margin-bottom:12px">
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)">Formation <select id="xiForm"></select></label>
+      <label class="row" style="gap:6px"><input type="checkbox" id="xiNat"> Only use players in their listed positions</label>
+      <button class="btn sec sm" id="xiClear">Clear picks</button>
+    </div>
+    <div class="kpis" id="xiKpi"></div>
+    <div class="xi">
+      <div class="card"><div class="pitch" id="xiPitch"></div>
+        <div class="mut" style="margin-top:8px">Tap a player to jump to their row below. A green ring means you picked that player yourself.</div></div>
+      <div class="card">
+        <h3>Depth chart</h3>
+        <div class="mut" style="margin-bottom:6px">Change a slot's role, or pick the starter yourself; the rest of the team re-picks around your choice. Backups are the best players not in the XI.</div>
+        <div class="scroll" id="xiDepth"></div>
+      </div>
     </div>
   </section>
 
@@ -235,9 +292,15 @@ tbody tr:hover td{background:var(--panel2)}
           <div class="row" style="margin-top:10px"><button class="btn" id="imLoad">Load pasted data</button></div>
           <div class="msg" id="imMsg"></div>
         </div>
+        <div class="card" id="sqShotCard" hidden>
+          <h3>Read squad from screenshots</h3>
+          <p class="mut" style="margin-top:0">For FM Mobile, which can't export: screenshot your squad list (scroll and take several if needed) and pick them all at once. Claude reads the table; you check it before anything is loaded. Uses your Claude usage.</p>
+          <div class="row"><button class="btn" id="sqShot">Choose squad screenshots</button><input type="file" id="sqShotFile" accept="image/png,image/jpeg,image/webp" multiple hidden></div>
+          <div id="sqShotBox"></div>
+        </div>
         <div class="card">
           <h3>Export everything</h3>
-          <p class="mut" style="margin-top:0">One file holds your club, squad, attributes and tactics. Load it here later, or on another device, to carry on.</p>
+          <p class="mut" style="margin-top:0">One file holds your club, squad, attributes, Best XI picks and tactics. Load it here later, or on another device, to carry on.</p>
           <div class="row">
             <button class="btn" id="exDl">Download save file</button>
             <button class="btn sec" id="exCopy">Copy save to clipboard</button>
@@ -273,7 +336,7 @@ tbody tr:hover td{background:var(--panel2)}
 {
 // ---------- constants ----------
 const KEY = 'fm-hub-v1';
-const VIEWS = {squad:'Squad', player:'Player', roles:'Role finder', tactics:'Tactical counter-planner', save:'Save & import'};
+const VIEWS = {squad:'Squad', player:'Player', roles:'Role finder', team:'Best XI', tactics:'Tactical counter-planner', save:'Save & import'};
 const OUT = ['Aerial','Crossing','Dribbling','Passing','Shooting','Tackling','Technique','Aggression','Creativity','Decisions','Leadership','Movement','Positioning','Teamwork','Pace','Stamina','Strength'];
 const GK  = ['Aerial','Agility','Communication','Handling','Kicking','Reflexes','Technique','Aggression','Creativity','Decisions','Leadership','Throwing','Positioning','Teamwork','Pace','Stamina','Strength'];
 const ALLA = [...new Set([...OUT, ...GK])];
@@ -389,6 +452,7 @@ function valid(o){ return o && o.app === 'fm-hub' && Array.isArray(o.players) &&
 function normalise(o){
   o.club = Object.assign({name:'My club', sub:'', rep:''}, o.club || {});
   o.tactics = o.tactics || {};
+  o.xi = Object.assign({f:'4-3-3', roles:{}, pins:{}, nat:false}, o.xi || {});
   o.players.forEach(p => { p.id = p.id || uid(); p.d = p.d || {}; p.a = p.a || {}; p.gk = !!p.gk; });
   if (!o.cols.length) o.cols = ['Name'];
   return o;
@@ -735,6 +799,273 @@ $('reset').addEventListener('click', () => {
   S = SAMPLE(); sortCol = null; persist(); render();
 });
 
+// ---------- best XI ----------
+// slot types: which roles fit, and which in-game positions count as natural
+const ST = {
+  GK:{roles:['GK','SK'], pos:['GK']},
+  CB:{roles:['CD','BPD'], pos:['D C']},
+  LB:{roles:['FB','WB','IWB'], pos:['D L','WB L']},
+  RB:{roles:['FB','WB','IWB'], pos:['D R','WB R']},
+  LWB:{roles:['WB','FB','IWB'], pos:['WB L','D L','M L']},
+  RWB:{roles:['WB','FB','IWB'], pos:['WB R','D R','M R']},
+  DM:{roles:['DM','DLP','B2B'], pos:['DM','M C']},
+  CM:{roles:['B2B','DLP','AP','DM'], pos:['M C','DM','AM C']},
+  LM:{roles:['W','IF'], pos:['M L','AM L']},
+  RM:{roles:['W','IF'], pos:['M R','AM R']},
+  AML:{roles:['IF','W'], pos:['AM L','M L']},
+  AMR:{roles:['IF','W'], pos:['AM R','M R']},
+  AMC:{roles:['AP','IF','B2B'], pos:['AM C','M C']},
+  ST:{roles:['CF','PCH','TF','PF'], pos:['ST']}
+};
+const s = (t, x, y, r) => ({t, x, y, r: r || ST[t].roles[0]});
+const BACK4 = [s('GK',50,92), s('LB',13,70), s('CB',37,78), s('CB',63,78), s('RB',87,70)];
+const FORMS = {
+  '4-3-3':   [...BACK4, s('DM',50,60), s('CM',28,46,'B2B'), s('CM',72,46,'AP'), s('AML',15,22,'IF'), s('AMR',85,22,'W'), s('ST',50,11)],
+  '4-2-3-1': [...BACK4, s('DM',35,60), s('DM',65,60,'DLP'), s('AML',14,34,'IF'), s('AMC',50,36), s('AMR',86,34,'W'), s('ST',50,11)],
+  '4-4-2':   [...BACK4, s('LM',12,44), s('CM',37,50,'B2B'), s('CM',63,50,'DLP'), s('RM',88,44), s('ST',35,13,'CF'), s('ST',65,13,'PCH')],
+  '4-1-4-1': [...BACK4, s('DM',50,62), s('LM',12,40), s('CM',36,44,'B2B'), s('CM',64,44,'AP'), s('RM',88,40), s('ST',50,11)],
+  '3-5-2':   [s('GK',50,93), s('CB',25,77), s('CB',50,77,'BPD'), s('CB',75,77), s('LWB',10,50), s('DM',50,62), s('CM',32,44,'B2B'), s('CM',68,44,'AP'), s('RWB',90,50), s('ST',35,13,'CF'), s('ST',65,13,'PCH')],
+  '5-3-2':   [s('GK',50,93), s('LWB',9,62), s('CB',29,77), s('CB',50,77,'BPD'), s('CB',71,77), s('RWB',91,64), s('CM',28,46,'B2B'), s('CM',50,54,'DLP'), s('CM',72,46,'AP'), s('ST',35,13,'CF'), s('ST',65,13,'PCH')]
+};
+const ROLE_BY_AB = Object.fromEntries([...ROLES_OUT, ...ROLES_GK].map(r => [r.ab, r]));
+const SLOT_NAME = {GK:'GK',CB:'CB',LB:'LB',RB:'RB',LWB:'LWB',RWB:'RWB',DM:'DM',CM:'CM',LM:'LM',RM:'RM',AML:'LW',AMR:'RW',AMC:'AM',ST:'ST'};
+
+// "D (RL), WB (R)" -> ['D L','D R','WB R']; "DM" -> ['DM']; "AM (RL), ST" -> ['AM L','AM R','ST']
+function natPos(str){
+  const out = [], re = /(GK|DM|ST|D|WB|M|AM)(?:\s*\(([RLC]+)\))?/gi;
+  let m, last = [];
+  // FM writes "D/WB (R)" too: positions joined by / share the following sides
+  String(str || '').split(',').forEach(part => {
+    const kinds = []; let sides = '';
+    while ((m = re.exec(part))){ kinds.push(m[1].toUpperCase()); if (m[2]) sides = m[2].toUpperCase(); }
+    re.lastIndex = 0;
+    kinds.forEach(k => {
+      if (k === 'GK' || k === 'DM' || k === 'ST') out.push(k);
+      else (sides || 'C').split('').forEach(sd => out.push(k + ' ' + sd));
+    });
+  });
+  return out;
+}
+const slotRole = (i) => ROLE_BY_AB[S.xi.roles[S.xi.f + '-' + i] || FORMS[S.xi.f][i].r];
+function fitFor(p, i){
+  const sl = FORMS[S.xi.f][i];
+  if (!p || p.gk !== (sl.t === 'GK') || !Object.keys(p.a).length) return null;
+  if (S.xi.nat){ const pc = posCol(), np = pc ? natPos(p.d[pc]) : []; if (np.length && !np.some(x => ST[sl.t].pos.includes(x))) return null; }
+  const x = score(p.a, slotRole(i));
+  return x ? x.p : null;
+}
+function pickXI(){
+  const slots = FORMS[S.xi.f], n = slots.length, xi = new Array(n).fill(null);
+  const pinned = new Set();
+  slots.forEach((_, i) => { const id = S.xi.pins[S.xi.f + '-' + i]; const p = S.players.find(q => q.id === id); if (p && !pinned.has(id)){ xi[i] = p; pinned.add(id); } });
+  const pool = S.players.filter(p => !pinned.has(p.id));
+  const free = slots.map((_, i) => i).filter(i => !xi[i]);
+  const v = (p, i) => { const f = fitFor(p, i); return f == null ? -1 : f; };
+  // greedy: best (player, slot) pairs first
+  const pairs = [];
+  pool.forEach(p => free.forEach(i => { const f = fitFor(p, i); if (f != null) pairs.push([f, p, i]); }));
+  pairs.sort((a, b) => b[0] - a[0]);
+  const used = new Set();
+  pairs.forEach(([, p, i]) => { if (!xi[i] && !used.has(p.id)){ xi[i] = p; used.add(p.id); } });
+  // improve: swap two starters, or bring a bench player in, while it raises the total
+  for (let it = 0, better = true; better && it < 60; it++){
+    better = false;
+    for (const i of free) for (const j of free){
+      if (i >= j || !xi[i] || !xi[j]) continue;
+      if (v(xi[i], j) + v(xi[j], i) > v(xi[i], i) + v(xi[j], j)){ [xi[i], xi[j]] = [xi[j], xi[i]]; better = true; }
+    }
+    for (const i of free) for (const c of pool){
+      if (used.has(c.id)) continue;
+      const f = fitFor(c, i);
+      if (f != null && f > v(xi[i], i)){ if (xi[i]) used.delete(xi[i].id); xi[i] = c; used.add(c.id); better = true; }
+    }
+  }
+  return xi;
+}
+const tone = f => f == null ? 'e' : f >= 70 ? 'g' : f >= 60 ? 'a' : 'r';
+function team(){
+  const fsel = $('xiForm');
+  if (!fsel.options.length) fsel.innerHTML = Object.keys(FORMS).map(f => `<option>${f}</option>`).join('');
+  fsel.value = S.xi.f; $('xiNat').checked = !!S.xi.nat;
+  const slots = FORMS[S.xi.f], xi = pickXI();
+  const inXI = new Set(xi.filter(Boolean).map(p => p.id));
+  const bench = S.players.filter(p => !inXI.has(p.id));
+  const fits = xi.map((p, i) => p ? fitFor(p, i) : null);
+  const rows = slots.map((sl, i) => {
+    const backs = bench.map(p => [p, fitFor(p, i)]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    const weak = fits[i] != null && fits[i] < 60, thin = !backs.length || backs[0][1] < 55;
+    return {sl, i, p:xi[i], f:fits[i], backs, weak, thin};
+  });
+  // pitch
+  $('xiPitch').innerHTML =
+    '<div class="ln" style="left:0;right:0;top:50%;border-width:2px 0 0"></div>' +
+    '<div class="ln" style="left:50%;top:50%;width:22%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)"></div>' +
+    '<div class="ln" style="left:22%;right:22%;top:-2px;height:15%"></div><div class="ln" style="left:22%;right:22%;bottom:-2px;height:15%"></div>' +
+    rows.map(r => `<button class="pc${S.xi.pins[S.xi.f + '-' + r.i] ? ' pin' : ''}" data-slot="${r.i}" style="left:clamp(40px,${r.sl.x}%,calc(100% - 40px));top:${r.sl.y}%">
+      <span class="dot ${tone(r.f)}">${r.f ?? '?'}</span>
+      <span class="nm">${r.p ? esc(short(pName(r.p))) : 'Empty'}</span>
+      <span class="rl">${SLOT_NAME[r.sl.t]} · ${slotRole(r.i).ab}</span></button>`).join('');
+  // kpis
+  const filled = fits.filter(f => f != null);
+  const avg = filled.length ? Math.round(filled.reduce((a, b) => a + b, 0) / filled.length) : null;
+  const weak = rows.filter(r => r.weak).length, thin = rows.filter(r => r.thin && r.p).length, empty = rows.filter(r => !r.p).length;
+  $('xiKpi').innerHTML = [
+    ['Average fit', avg ?? '–'], ['Weak spots (under 60)', weak], ['Thin cover', thin], ['Empty slots', empty]
+  ].map(([l, v]) => `<div class="kpi"><b>${v}</b><small>${l}</small></div>`).join('');
+  // depth table
+  const eligible = i => S.players.map(p => [p, fitFor(p, i)]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
+  $('xiDepth').innerHTML = '<table class="dep"><thead><tr><th>Slot</th><th>Role</th><th>Starter</th><th>Backups</th></tr></thead><tbody>' +
+    rows.map(r => {
+      const key = S.xi.f + '-' + r.i, pin = S.xi.pins[key] || '';
+      return `<tr id="dep-${r.i}"><td><b>${SLOT_NAME[r.sl.t]}</b></td>
+      <td><select data-role="${r.i}" aria-label="Role for ${SLOT_NAME[r.sl.t]}">${ST[r.sl.t].roles.map(ab => `<option value="${ab}"${slotRole(r.i).ab === ab ? ' selected' : ''}>${esc(ROLE_BY_AB[ab].n)}</option>`).join('')}</select></td>
+      <td><select data-pin="${r.i}" aria-label="Starter for ${SLOT_NAME[r.sl.t]}"><option value="">Auto${!pin && r.p ? ': ' + esc(pName(r.p)) + ' (' + r.f + ')' : ''}</option>${eligible(r.i).map(([p, f]) => `<option value="${esc(p.id)}"${pin === p.id ? ' selected' : ''}>${esc(pName(p))} (${f})</option>`).join('')}</select>
+        ${!r.p ? '<br><span class="flag r">No player</span>' : r.weak ? '<br><span class="flag r">Weak spot</span>' : ''}</td>
+      <td>${r.backs.map(([p, f]) => `${esc(pName(p))} <span class="mut">${f}</span>`).join('<br>') || '<span class="mut">None</span>'}${r.thin && r.p ? '<br><span class="flag a">Thin cover</span>' : ''}</td></tr>`;
+    }).join('') + '</tbody></table>' +
+    (S.players.some(p => Object.keys(p.a).length) ? '' : '<div class="mut" style="margin-top:8px">No player has attributes yet. Add them on the Player tab, or read them from a screenshot, and the XI fills in.</div>');
+}
+$('xiForm').addEventListener('change', e => { S.xi.f = e.target.value; persist(); team(); });
+$('xiNat').addEventListener('change', e => { S.xi.nat = e.target.checked; persist(); team(); });
+$('xiClear').addEventListener('click', () => { Object.keys(S.xi.pins).filter(k => k.startsWith(S.xi.f + '-')).forEach(k => delete S.xi.pins[k]); Object.keys(S.xi.roles).filter(k => k.startsWith(S.xi.f + '-')).forEach(k => delete S.xi.roles[k]); persist(); team(); });
+$('xiDepth').addEventListener('change', e => {
+  const t = e.target, key = i => S.xi.f + '-' + i;
+  if (t.dataset.role != null){ S.xi.roles[key(t.dataset.role)] = t.value; }
+  else if (t.dataset.pin != null){
+    const k = key(t.dataset.pin);
+    // a player can start in one slot only
+    Object.keys(S.xi.pins).forEach(o => { if (o.startsWith(S.xi.f + '-') && S.xi.pins[o] === t.value) delete S.xi.pins[o]; });
+    if (t.value) S.xi.pins[k] = t.value; else delete S.xi.pins[k];
+  } else return;
+  persist(); team();
+});
+$('xiPitch').addEventListener('click', e => {
+  const b = e.target.closest('[data-slot]'); if (!b) return;
+  const r = $('dep-' + b.dataset.slot); if (!r) return;
+  r.scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  r.querySelector('[data-pin]')?.focus();
+});
+
+// ---------- read from screenshots (Claude) ----------
+let sampler = null, imgLim = null, shotRes = null;
+const SHOT_ERR = {
+  not_granted:'Reading screenshots needs your OK to use Claude. Reload the page to be asked again.',
+  rate_limited:'Too many requests right now, or your Claude usage limit was reached. Try again in a little while.',
+  image_rejected:'That image could not be used. Try a PNG or JPEG screenshot.',
+  invalid_json:'Claude\'s answer could not be read. Try again, or use a clearer screenshot.',
+  refused:'Claude could not read that image. Try a different screenshot.',
+  session_expired:'Please sign in to Claude again, then retry.'
+};
+const shotErr = e => SHOT_ERR[e?.code] || 'Something went wrong reading the screenshot. Try again.';
+function pickImages(input, max){
+  const files = [...input.files].slice(0, max); input.value = '';
+  return files;
+}
+function thumbs(files){ return files.map(f => `<img src="${URL.createObjectURL(f)}" alt="Your screenshot">`).join(''); }
+
+const PLAYER_PROMPT = () => `These images are screenshots from Football Manager (often Football Manager Mobile) showing ONE player's profile or attribute screen. Read what is shown, exactly.
+Reply with only this JSON:
+{"name": string|null, "position": string|null, "age": string|null, "nationality": string|null, "ca": string|null, "pa": string|null, "goalkeeper": boolean, "attributes": {"AttributeName": number}}
+Rules:
+- Attribute names must come from this list, spelled exactly: ${ALLA.join(', ')}.
+- Values are whole numbers from 1 to 20 as printed. If an attribute is shown only as a bar, colour or star rating with no number, leave it out. Never guess.
+- Leave out attributes that are not visible. Use null for details that are not visible.
+- "position" as the game writes it, e.g. "D (RL), WB (R)" or "GK".
+- "goalkeeper" is true only if this is a goalkeeper's attribute screen.`;
+
+const SQUAD_PROMPT = () => `These images are screenshots from Football Manager (often Football Manager Mobile) of a squad list table. Together they may show one long list in parts, possibly overlapping.
+Reply with only this JSON: {"columns": [string], "rows": [[string]]}
+Rules:
+- "columns" are the table's column headers as written, left to right. The first column must be the player name; call it "Name".
+- One row per player, cells as strings in the same order as "columns". Each player once, even if they appear in two screenshots.
+- Copy text and numbers exactly. Use "" for a blank or unreadable cell. If a value is shown only as stars or a bar, use "".
+- Skip header rows, totals and anything that is not a player.`;
+
+$('plShot').addEventListener('click', () => $('plShotFile').click());
+$('plShotFile').addEventListener('change', async e => {
+  const files = pickImages(e.target, imgLim?.maxCount || 4); if (!files.length) return;
+  const box = $('plShotBox');
+  box.innerHTML = `<div class="card"><div class="shot"><div>${thumbs(files)}</div><div><h3>Reading the screenshot…</h3><div class="mut">Claude is reading the attributes. This usually takes 10 to 40 seconds.</div></div></div></div>`;
+  let r;
+  try { r = await sampler.json(PLAYER_PROMPT(), {images:files}); }
+  catch(err){ box.querySelector('.shot > div:last-child').innerHTML = `<h3>Could not read it</h3><div class="msg err">${esc(shotErr(err))}</div><button class="btn sec sm" id="shotX">Close</button>`; return; }
+  const a = {};
+  Object.entries(r && typeof r.attributes === 'object' && r.attributes || {}).forEach(([k, v]) => { const key = attrKey(k), n = Math.round(Number(v)); if (key && n >= 1 && n <= 20) a[key] = n; });
+  const det = {name:r?.name, position:r?.position, age:r?.age, nationality:r?.nationality, ca:r?.ca, pa:r?.pa};
+  Object.keys(det).forEach(k => { det[k] = det[k] == null ? '' : String(det[k]).trim(); if (!det[k]) delete det[k]; });
+  const gk = !!r?.goalkeeper || a.Handling != null || a.Reflexes != null;
+  shotRes = {a, det, gk};
+  const cur = (det.name && S.players.find(p => pName(p).toLowerCase() === det.name.toLowerCase())) || sel();
+  shotRes.target = cur?.id;
+  box.querySelector('.shot > div:last-child').innerHTML = `
+    <h3>Found ${Object.keys(a).length} attributes${det.name ? ' for ' + esc(det.name) : ''}</h3>
+    <div class="chips">${Object.entries(det).map(([k, v]) => `<span class="chip">${esc(k)}: <b>${esc(v)}</b></span>`).join('')}<span class="chip">${gk ? 'Goalkeeper' : 'Outfield'}</span></div>
+    <div class="chips">${Object.entries(a).map(([k, v]) => `<span class="chip">${esc(k)} <b>${v}</b></span>`).join('') || '<span class="mut">No attribute numbers were visible.</span>'}</div>
+    <div class="mut">Check these against your screenshot. You can fix any value afterwards on this page.</div>
+    <div class="row" style="margin-top:10px">
+      ${cur ? `<button class="btn" id="shotApply">Apply to ${esc(pName(cur))}</button>` : ''}
+      <button class="btn sec" id="shotNew">Add as new player</button>
+      <button class="btn sec" id="shotX">Discard</button>
+    </div>`;
+});
+function applyShot(p, sh){
+  const map = {name:nameCol(), position:posCol(), age:findCol(['age']), nationality:findCol(['nationality','nation','nat']), ca:caCol(), pa:findCol(['pa','potential ability'])};
+  Object.entries(sh.det).forEach(([k, v]) => {
+    let c = map[k];
+    if (!c){ c = {position:'Position', age:'Age', nationality:'Nationality', ca:'CA', pa:'PA'}[k]; if (c && !S.cols.includes(c)) S.cols.push(c); }
+    if (c) p.d[c] = v;
+  });
+  p.gk = sh.gk; p.a = Object.assign({}, sh.a);
+}
+$('plShotBox').addEventListener('click', e => {
+  const sh = shotRes, id = e.target.id;
+  if (id === 'shotX'){ $('plShotBox').innerHTML = ''; return; }
+  if (!sh || (id !== 'shotApply' && id !== 'shotNew')) return;
+  let p = S.players.find(q => q.id === sh.target);
+  if (id === 'shotNew' || !p){ const d = {}; S.cols.forEach(c => d[c] = ''); p = {id:uid(), d, gk:false, a:{}}; S.players.push(p); }
+  applyShot(p, sh);
+  S.sel = p.id; persist(); shotRes = null; $('plShotBox').innerHTML = ''; render();
+});
+
+let sqRead = null;
+$('sqShot').addEventListener('click', () => $('sqShotFile').click());
+$('sqShotFile').addEventListener('change', async e => {
+  const files = pickImages(e.target, imgLim?.maxCount || 4); if (!files.length) return;
+  const box = $('sqShotBox');
+  box.innerHTML = `<div class="mut" style="margin-top:10px">Reading ${files.length} screenshot${files.length > 1 ? 's' : ''}… this can take up to a minute.</div>`;
+  try {
+    const r = await sampler.json(SQUAD_PROMPT(), {images:files});
+    const cols = Array.isArray(r?.columns) ? r.columns.map(c => String(c ?? '').trim()) : [];
+    const rows = Array.isArray(r?.rows) ? r.rows.filter(Array.isArray).map(x => cols.map((_, i) => String(x[i] ?? '').trim())) : [];
+    if (!cols.length || !rows.length) throw {code:'empty'};
+    sqRead = {cols, rows};
+    box.innerHTML = `<h3 style="margin-top:14px">Found ${rows.length} players</h3>
+      <div class="scroll"><table class="mx"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr>${x.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="mut" style="margin-top:6px">Check this against your screenshots. Loading uses the Merge or Replace choice above.</div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="sqLoad">Load these ${rows.length} players</button><button class="btn sec" id="sqX">Discard</button></div>
+      <div class="msg" id="sqMsg"></div>`;
+  } catch(err){
+    box.innerHTML = `<div class="msg err">${esc(err?.code === 'empty' ? 'No player table was found in those screenshots.' : shotErr(err))}</div>`;
+  }
+});
+$('sqShotBox').addEventListener('click', e => {
+  if (e.target.id === 'sqX'){ $('sqShotBox').innerHTML = ''; sqRead = null; return; }
+  if (e.target.id !== 'sqLoad' || !sqRead) return;
+  try { const m = importTable(sqRead, $('imReplace').checked ? 'replace' : 'merge'); persist(); render(); $('sqShotBox').innerHTML = `<div class="msg ok">${esc(m)}</div>`; sqRead = null; }
+  catch(err){ $('sqMsg').className = 'msg err'; $('sqMsg').textContent = err.message; }
+});
+
+(async () => {
+  try {
+    const sm = await window.claude?.use?.('sample');
+    if (!sm) return;
+    const lim = await sm.limits().catch(() => null);
+    if (!lim?.images) return;
+    sampler = sm; imgLim = lim.images;
+    $('plShot').hidden = false; $('sqShotCard').hidden = false;
+  } catch(e){}
+})();
+
 // ---------- routing ----------
 function route(){
   const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'squad';
@@ -743,11 +1074,12 @@ function route(){
   $('viewTitle').textContent = VIEWS[v];
   if (v === 'player') player();
   if (v === 'roles') roles();
+  if (v === 'team') team();
   if (v === 'squad') squad();
 }
 addEventListener('hashchange', route);
 
-function render(){ header(); squad(); player(); roles(); tactics(); club(); route(); }
+function render(){ header(); squad(); player(); roles(); team(); tactics(); club(); route(); }
 
 function start(data){
   let o = data && valid(data.S) ? data.S : null;
