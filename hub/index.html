@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FM Manager Hub</title>
-<meta name="claude:search" content="An all-in-one Football Manager Mobile companion in a dark, club-screen style. Track a squad, read players from screenshots, score them against roles, pick a best XI by role fit with a depth chart, build lineups, plan a counter-tactic and check benchmarks. Open one .fms game save to edit players, scout, bulk edit and change budgets. Also called a save editor, squad manager or role finder.">
+<meta name="claude:search" content="An all-in-one Football Manager Mobile companion in a dark, club-screen style. Track a squad, read players from screenshots, score them against roles, pick a best XI by role fit with a depth chart, build lineups, plan a counter-tactic and check benchmarks. Open one .fms game save to edit players, search for signings in your club's range, scout, bulk edit and change budgets. Also called a save editor, squad manager or role finder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -379,12 +379,12 @@ body.tool .ban,body.tool .top{display:none}
 // ---------- constants ----------
 const KEY = 'fm-hub-v1';
 const VIEWS = {squad:'Squad', player:'Player', roles:'Role finder', tactics:'Tactical counter-planner', team:'Best XI', save:'Backup & import',
-  lineups:'Lineups', benchmarks:'Benchmarks', editor:'Save editor', scouting:'Scouting', bulk:'Bulk edit', budgets:'Budgets'};
+  lineups:'Lineups', benchmarks:'Benchmarks', editor:'Save editor', scouting:'Scouting & signings', bulk:'Bulk edit', budgets:'Budgets'};
 const GROUPS = {
   squad:[['squad','Squad list'],['player','Player']],
   roles:[['roles','Role finder'],['benchmarks','Benchmarks']],
   tactics:[['tactics','Counter-planner'],['team','Best XI'],['lineups','Lineup builder']],
-  game:[['editor','Save editor'],['scouting','Scouting'],['bulk','Bulk edit'],['budgets','Budgets']],
+  game:[['editor','Save editor'],['scouting','Scouting & signings'],['bulk','Bulk edit'],['budgets','Budgets']],
   save:[['save','Backup']]
 };
 const TOOLS = ['lineups','benchmarks','editor','scouting','bulk','budgets'];

@@ -2,40 +2,52 @@
 <html lang="en" data-tool="scouting">
 <head>
 <meta charset="UTF-8">
-<title>FMM27 Scouting Board</title>
-<meta name="claude:search" content="Football Manager Mobile scouting board. Load a .fms save to browse wonderkids by age and potential, hidden gems with high potential but low reputation, and free agents. Filter by club, position and whether the player would join your club by reputation.">
+<title>FMM27 Scouting &amp; Signings</title>
+<meta name="claude:search" content="Football Manager Mobile scouting and signings search. Load a .fms save, pick a position and find players in your club's range: ability around your current starter and reputation low enough to join. Also browse wonderkids, hidden gems and free agents, each compared with your own player and rated for derbies, title clashes and the run-in.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f4f6fa;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#dbe1ea;--acc:#059669;--warn:#b45309;--warnbg:#fef3c7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#090e1a;--card:#101a2e;--ink:#e2e8f0;--mut:#94a3b8;--line:#25324b;--acc:#34d399;--warn:#fcd34d;--warnbg:#3a2e0a;color-scheme:dark}}
+:root{--bg:#f4f6fa;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#dbe1ea;--acc:#059669;--warn:#b45309;--warnbg:#fef3c7;--bad:#dc2626;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#090e1a;--card:#101a2e;--ink:#e2e8f0;--mut:#94a3b8;--line:#25324b;--acc:#34d399;--warn:#fcd34d;--warnbg:#3a2e0a;--bad:#ff8a8a;color-scheme:dark}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;padding:14px}
 h1{font-size:19px;margin:0 0 4px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;max-width:680px}
-.warn{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;max-width:680px;margin-top:10px}
+h2{font-size:16px;margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;max-width:760px}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;max-width:760px;margin-top:10px}
 .mut{color:var(--mut);font-size:13px}
-button,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;box-sizing:border-box;width:100%}
+button,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%;min-height:44px}
 button{cursor:pointer;font-weight:600}
 button.on{background:var(--acc);color:#04130d;border-color:var(--acc)}
 button:disabled{opacity:.4}
-label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
-.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-.row{padding:9px 0;border-bottom:1px dashed var(--line)}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+label.ck{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);margin-top:10px}
+label.ck input{width:22px;min-height:22px;height:22px;flex:none}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.pair{display:flex;gap:6px}
+.range{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.lvl{font-size:14px;margin:6px 0 0}
+.lvl b{color:var(--acc)}
+.row{padding:10px 0;border-bottom:1px dashed var(--line)}
 .row .a{display:flex;justify-content:space-between;gap:8px;font-weight:600}
 .row .a b{font-variant-numeric:tabular-nums;white-space:nowrap}
-.row .s{font-size:12px;color:var(--mut)}
+.row .s{font-size:13px;color:var(--mut)}
+.row .m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin-top:3px}
+.up{color:var(--acc);font-weight:700}.dn{color:var(--bad);font-weight:700}
+.hi{color:var(--acc)}.lo{color:var(--bad)}
 .pg{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:10px}
 .pg span{font-size:13px;color:var(--mut);text-align:center}
-#err{color:#dc2626;font-size:13px;margin-top:8px;white-space:pre-wrap}
+#err{color:var(--bad);font-size:13px;margin-top:8px;white-space:pre-wrap}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<h1>FMM27 Scouting Board</h1>
-<div class="mut">Wonderkids, hidden gems and free agents from your save. Read only: nothing is changed in the file, and it never leaves your browser.</div>
-<div class="warn">Ability (CA/PA) and age read sensibly on test saves (e.g. Yamal 19, CA 180 / PA 195). Reputation values come from another editor's field layout and are unverified against the game. PA is the game's hidden potential; real growth isn't guaranteed.</div>
+<h1>FMM27 Scouting &amp; Signings</h1>
+<div class="mut">Search the whole database for players in your club's range, or browse wonderkids, hidden gems and free agents. Read only: nothing is changed in the file, and it never leaves your browser.</div>
+<div class="warn">Ability (CA/PA) and age read sensibly on test saves (e.g. Yamal 19, CA 180 / PA 195). Reputation values come from another editor's field layout and are unverified against the game. PA is the game's hidden potential; real growth isn't guaranteed. Fee, wage and contract aren't read from the save yet.</div>
 
 <div class="card">
   <input id="file" type="file" accept=".fms,.txt,*/*">
@@ -44,24 +56,42 @@ label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
 </div>
 
 <div class="card" id="ui" hidden>
-  <div class="tabs"><button id="t_wk" class="on">Wonderkids</button><button id="t_gem">Hidden gems</button><button id="t_fa">Free agents</button></div>
+  <div class="tabs"><button id="t_sg" class="on">Signings</button><button id="t_wk">Wonderkids</button><button id="t_gem">Hidden gems</button><button id="t_fa">Free agents</button></div>
   <div id="desc" class="mut" style="margin-top:8px"></div>
+  <div class="g">
+    <div><label for="fp">Position (rating 15+)</label><select id="fp"><option value="">Any</option></select></div>
+    <div><label for="so">Sort by</label><select id="so"></select></div>
+  </div>
   <div id="f1" class="g"></div>
   <div class="g">
-    <div><label>Club contains</label><input id="fc" placeholder="any"></div>
-    <div><label>Best position</label><select id="fp"><option value="">Any</option></select></div>
-    <div><label>Sort by</label><select id="so"></select></div>
-    <div><label>My club reputation</label><input id="mr" type="number" inputmode="numeric"></div>
+    <div><label for="fc">Club contains</label><input id="fc" placeholder="any" autocomplete="off"></div>
+    <div><label for="fn">Name contains</label><input id="fn" placeholder="any" autocomplete="off"></div>
+    <div><label for="mt">Rate for</label><select id="mt"></select></div>
   </div>
-  <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input id="jn" type="checkbox" style="width:auto"> Only players who would join my club (reputation at or below my club's, plus margin)</label>
-  <div class="g"><div><label>Reputation margin</label><input id="mg" type="number" inputmode="numeric" value="0"></div><div></div></div>
-  <div id="jnote" class="mut"></div>
+
+  <div class="range">
+    <h2>My club's range</h2>
+    <label class="ck"><input id="rc" type="checkbox" checked> Ability within my club's range</label>
+    <div class="g">
+      <div><label for="cmin">Min CA</label><input id="cmin" type="number" inputmode="numeric"></div>
+      <div><label for="cmax">Max CA</label><input id="cmax" type="number" inputmode="numeric"></div>
+    </div>
+    <div class="lvl" id="lvl"></div>
+    <button id="rreset" style="margin-top:8px;width:auto">Reset to my level</button>
+    <label class="ck"><input id="jn" type="checkbox" checked> Only players who would join my club (reputation at or below my club's, plus margin)</label>
+    <div class="g">
+      <div><label for="mr">My club reputation</label><input id="mr" type="number" inputmode="numeric"></div>
+      <div><label for="mg">Reputation margin</label><input id="mg" type="number" inputmode="numeric" value="0"></div>
+    </div>
+    <div id="jnote" class="mut" style="margin-top:6px"></div>
+  </div>
 </div>
 
 <div class="card" id="out" hidden>
   <div id="cnt" style="font-weight:700"></div>
   <div id="list"></div>
   <div class="pg" id="pg"></div>
+  <p class="mut" id="foot"></p>
 </div>
 
 <script>
@@ -107,7 +137,7 @@ function parse(buf){
   for(let i=0;i<pdc;i++){
     if(u32(dv,p)!==i)throw new Error('PlayerData desync at '+i);
     const per=pd2per.get(i);
-    if(per)pls.push({pd:i,per,off:p,hid:per.hid,ca:u16(dv,p+59),pa:u16(dv,p+61),rep:u16(dv,p+65)});
+    if(per)pls.push({pd:i,per,off:p,hid:per.hid,ca:u16(dv,p+59),pa:u16(dv,p+61),rep:u16(dv,p+65),cons:b[p+22],bm:b[p+24],pres:b[per.hid+4],temp:b[per.hid+7]});
     p+=82+19*b[p+78];
   }
   // clubs (names only)
@@ -159,83 +189,123 @@ function parse(buf){
     x.club=r.club>=0?(cname.get(r.club)||'Club '+r.club):'No club';
   }
   const sd=u16(dv,hdrP+28),sy=u16(dv,hdrP+30);
-  for(const x of pls){x.age=sy-x.per.dob-(sd<x.per.dd?1:0);let bi=0,bv=0;for(let i=0;i<15;i++){const v=b[x.off+42+i];if(v>bv){bv=v;bi=i}}x.best=['GK','SW','DL','DC','DR','DM','ML','MC','MR','AML','AMC','AMR','ST','WBL','WBR'][bi]}
+  for(const x of pls){x.age=sy-x.per.dob-(sd<x.per.dd?1:0);let bi=0,bv=0;for(let i=0;i<15;i++){const v=b[x.off+42+i];if(v>bv){bv=v;bi=i}}x.best=['GK','SW','DL','DC','DR','DM','ML','MC','MR','AML','AMC','AMR','ST','WBL','WBR'][bi];x.pr=b.subarray(x.off+42,x.off+57)}
   const idx=new Map();pls.forEach((x,i)=>idx.set(x.pd,i));
   return{b,dv,pls,idx,crep,sy,managedId,hdr:h1.s,ver:vm?vm[0]:'unknown',size:b.length};
 }
 
-const FD=[];
-FD.push({k:'ca',l:'Current ability (CA)',g:'Ability',o:59,w:2,mx:200,b:'pd'},{k:'pa',l:'Potential ability (PA)',g:'Ability',o:61,w:2,mx:200,b:'pd'});
-[['pace','Pace',18],['strength','Strength',19],['stamina','Stamina',20],['technique','Technique',21],['aggression','Aggression',23],['leadership','Leadership',26]].forEach(a=>FD.push({k:a[0],l:a[1],g:'Attributes (confirmed, 1-20)',o:a[2],w:1,mx:20,b:'pd'}));
-const UNM=[12,13,14,15,16,17,22,24,25,27,28,29,30,33,34,37];
-UNM.forEach(o=>FD.push({k:'u'+o,l:'Byte '+o,g:'Not yet mapped (experimental bytes)',o:o,w:1,mx:20,b:'pd'}));
-['Adaptability','Ambition','Controversy','Loyalty','Pressure','Professionalism','Sportsmanship','Temperament'].forEach((n,i)=>FD.push({k:'h'+i,l:n,g:'Hidden mentals (1-20)',o:i,w:1,mx:20,b:'hid'}));
 const PS=['GK','SW','DL','DC','DR','DM','ML','MC','MR','AML','AMC','AMR','ST','WBL','WBR'];
-PS.forEach((n,i)=>FD.push({k:'p'+n,l:n,g:'Position ratings (1-20)',o:42+i,w:1,mx:20,b:'pd'}));
-const FK={};FD.forEach(f=>FK[f.k]=f);
-const addr=(x,f)=>(f.b==='hid'?x.hid:x.off)+f.o;
-const fv=(x,f)=>f.w===2?S.dv.getUint16(addr(x,f),true):S.b[addr(x,f)];
-const sv=(x,f)=>{const m=staged.get(x.pd);return m&&m.has(f.k)?m.get(f.k):fv(x,f)};
-function stage(x,f,v){v=Math.min(f.mx,Math.max(1,Math.round(v)));if(!isFinite(v))return;
-  let m=staged.get(x.pd);
-  if(v===fv(x,f)){if(m){m.delete(f.k);if(!m.size)staged.delete(x.pd)}return}
-  if(!m){m=new Map();staged.set(x.pd,m)}m.set(f.k,v)}
-
+// Big-game ratings, as in the save editor: 1-20 blends of Consistency, Big Matches, Pressure and Temperament.
+const MT=[
+ {id:'big',n:'All big games (Derby, Top clash, Run-in)',k:1.4},
+ {id:'derby',n:'Derby',w:{bm:.4,pres:.3,temp:.3},k:1.5},
+ {id:'top',n:'Top-of-table clash',w:{bm:.6,pres:.4},k:1.5},
+ {id:'runin',n:'Title run-in',w:{cons:.4,pres:.35,bm:.25},k:1.2},
+ {id:'routine',n:'Routine league game',w:{cons:1},k:.4}];
+const mfOne=(x,id)=>{const w=MT.find(m=>m.id===id).w;let t=0,n=0;for(const k in w){t+=w[k]*x[k];n+=w[k]}return t/n};
+const mf=(x,id)=>id==='big'?(mfOne(x,'derby')+mfOne(x,'top')+mfOne(x,'runin'))/3:mfOne(x,id);
+const posFactor=r=>r>=18?1:r>=15?.92:r>=13?.85:.7;
+const rating=(x,pos)=>pos?x.pr[PS.indexOf(pos)]:Math.max(...x.pr);
+// Overall: ability at that position plus the big-game tilt, in CA points (the save editor's Signings formula).
+const overall=(x,pos,id)=>x.ca*posFactor(rating(x,pos))+(mf(x,id)-10)*MT.find(m=>m.id===id).k;
 
 const TABS={
- wk:{d:'Young players ranked by potential. Growth is PA minus CA: how much room they have left.',f:[['age','Max age',21],['pa','Min PA',150],['gap','Min growth (PA-CA)',20]],sort:'pa',ok:(x,c)=>x.age<=c.age&&x.pa>=c.pa&&x.pa-x.ca>=c.gap},
- gem:{d:'High potential but low reputation, so likely cheap and under the radar.',f:[['age','Max age',23],['pa','Min PA',140],['rep','Max reputation',4500]],sort:'pa',ok:(x,c)=>x.age<=c.age&&x.pa>=c.pa&&x.rep<=c.rep},
- fa:{d:'Players with no club, so no transfer fee. Ranked by current ability.',f:[['age','Max age',40],['ca','Min CA',100]],sort:'ca',ok:(x,c)=>x.per.club<0&&x.age<=c.age&&x.ca>=c.ca}
+ sg:{n:'Signings',d:'Everyone who could improve your side, ranked by ability at the position plus how they handle big games. Pick a position to compare with your own player.',f:[['age','Max age',29],['pa','Min PA',0]],sort:'overall',ok:(x,c)=>x.age<=c.age&&x.pa>=c.pa},
+ wk:{n:'Wonderkids',d:'Young players ranked by potential. Growth is PA minus CA: how much room they have left.',f:[['age','Max age',21],['pa','Min PA',150],['gap','Min growth (PA-CA)',20]],sort:'pa',range:false,ok:(x,c)=>x.age<=c.age&&x.pa>=c.pa&&x.pa-x.ca>=c.gap},
+ gem:{n:'Hidden gems',d:'High potential but low reputation, so likely cheap and under the radar.',f:[['age','Max age',23],['pa','Min PA',140],['rep','Max reputation',4500]],sort:'pa',range:false,ok:(x,c)=>x.age<=c.age&&x.pa>=c.pa&&x.rep<=c.rep},
+ fa:{n:'Free agents',d:'Players with no club, so no transfer fee. Ranked by current ability.',f:[['age','Max age',40],['pa','Min PA',0]],sort:'ca',ok:(x,c)=>x.per.club<0&&x.age<=c.age&&x.pa>=c.pa}
 };
-const SORTS={pa:['Potential (PA)',(a,b)=>b.pa-a.pa||b.ca-a.ca],ca:['Current (CA)',(a,b)=>b.ca-a.ca||b.pa-a.pa],age:['Youngest',(a,b)=>a.age-b.age||b.pa-a.pa],gap:['Growth (PA-CA)',(a,b)=>(b.pa-b.ca)-(a.pa-a.ca)||b.pa-a.pa],rep:['Lowest reputation',(a,b)=>a.rep-b.rep||b.pa-a.pa]};
-let S=null,tab='wk',res=[],page=0;const PGS=20;const cfg={wk:{},gem:{},fa:{}};
-Object.keys(TABS).forEach(t=>TABS[t].f.forEach(([k,,v])=>cfg[t][k]=v));
+const SORTS={overall:['Overall fit',null],pa:['Potential (PA)',(a,b)=>b.pa-a.pa||b.ca-a.ca],ca:['Current (CA)',(a,b)=>b.ca-a.ca||b.pa-a.pa],age:['Youngest',(a,b)=>a.age-b.age||b.pa-a.pa],gap:['Growth (PA-CA)',(a,b)=>(b.pa-b.ca)-(a.pa-a.ca)||b.pa-a.pa],big:['Big-game rating',null],rep:['Lowest reputation',(a,b)=>a.rep-b.rep||b.pa-a.pa]};
+let S=null,tab='sg',res=[],page=0,mine=[],caAuto=true;const PGS=20;const cfg={};
+Object.keys(TABS).forEach(t=>{cfg[t]={};TABS[t].f.forEach(([k,,v])=>cfg[t][k]=v)});
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 
-function setTab(t){tab=t;['wk','gem','fa'].forEach(k=>$('t_'+k).className=k===t?'on':'');
+// Your level: the best player you have at the position, or the average of your best eleven.
+function level(){
+  const pos=$('fp').value;
+  if(pos){const c=mine.filter(x=>rating(x,pos)>=15).sort((a,b)=>overall(b,pos,$('mt').value)-overall(a,pos,$('mt').value))[0];
+    if(c)return{ca:c.ca,who:c,text:`Your best ${pos}: <b>${esc(c.name)}</b>, CA ${c.ca}, ${pos} rating ${rating(c,pos)}/20`}}
+  const top=mine.map(x=>x.ca).sort((a,b)=>b-a).slice(0,11);
+  if(!top.length)return null;
+  const a=Math.round(top.reduce((s,v)=>s+v,0)/top.length);
+  return{ca:a,who:null,text:(pos?`You have no ${pos} rated 15+, so this uses your`:'Your')+` best eleven's average: <b>CA ${a}</b>`};
+}
+function setRange(){
+  const L=level();
+  $('lvl').innerHTML=L?L.text+'. My range is 5 below to 20 above.':'Your squad could not be found in this save, so set the range yourself.';
+  if(caAuto&&L){$('cmin').value=Math.max(1,L.ca-5);$('cmax').value=Math.min(200,L.ca+20)}
+  return L;
+}
+function setTab(t){tab=t;Object.keys(TABS).forEach(k=>$('t_'+k).className=k===t?'on':'');
   $('desc').textContent=TABS[t].d;
   const f=$('f1');f.textContent='';
-  TABS[t].f.forEach(([k,l])=>{const d=document.createElement('div');const lb=document.createElement('label');lb.textContent=l;
-    const i=document.createElement('input');i.type='number';i.inputMode='numeric';i.value=cfg[t][k];
+  TABS[t].f.forEach(([k,l])=>{const d=document.createElement('div');const lb=document.createElement('label');lb.textContent=l;lb.htmlFor='c_'+k;
+    const i=document.createElement('input');i.type='number';i.inputMode='numeric';i.id='c_'+k;i.value=cfg[t][k];
     i.addEventListener('input',()=>{cfg[t][k]=Number(i.value);run()});d.append(lb,i);f.appendChild(d)});
+  // Wonderkids and gems are about potential, so they start without the ability range; you can tick it back on.
+  $('rc').checked=TABS[t].range!==false;
   $('so').value=TABS[t].sort;$('fc').disabled=t==='fa';page=0;run()}
 function run(keepPage){
   if(!S)return;
-  const c=cfg[tab],t=TABS[tab],cl=$('fc').value.trim().toLowerCase(),pos=$('fp').value,jn=$('jn').checked,
-   lim=(+$('mr').value||0)+(+$('mg').value||0);
-  res=S.pls.filter(x=>t.ok(x,c)&&(!cl||tab==='fa'||x.club.toLowerCase().includes(cl))&&(!pos||x.best===pos)&&(!jn||(x.rep<=lim&&x.per.club!==S.managedId)));
-  res.sort(SORTS[$('so').value][1]);
-  if(!keepPage)page=0;render()}
-function render(){
+  const L=setRange(),c=cfg[tab],t=TABS[tab],cl=fold($('fc').value),q=fold($('fn').value),pos=$('fp').value,id=$('mt').value,
+   jn=$('jn').checked,lim=(+$('mr').value||0)+(+$('mg').value||0),rc=$('rc').checked,lo=+$('cmin').value||0,hi=+$('cmax').value||200;
+  const base=L&&L.who?overall(L.who,pos,id):null;
+  res=[];
+  for(const x of S.pls){
+    if(x.per.club===S.managedId)continue;
+    if(!t.ok(x,c))continue;
+    if(pos&&rating(x,pos)<15)continue;
+    if(rc&&(x.ca<lo||x.ca>hi))continue;
+    if(jn&&x.rep>lim)continue;
+    if(cl&&tab!=='fa'&&!fold(x.club).includes(cl))continue;
+    if(q&&!fold(x.name).includes(q))continue;
+    x.ov=overall(x,pos,id);x.mfv=mf(x,id);x.vs=base==null?null:x.ov-base;res.push(x);
+  }
+  const so=$('so').value;
+  res.sort(so==='overall'?(a,b)=>b.ov-a.ov:so==='big'?(a,b)=>b.mfv-a.mfv||b.ca-a.ca:SORTS[so][1]);
+  if(!keepPage)page=0;render(L)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const tone=v=>v>=14?'hi':v<=9?'lo':'';
+function render(L){
   const pages=Math.max(1,Math.ceil(res.length/PGS));page=Math.min(page,pages-1);
+  const pos=$('fp').value;
   $('cnt').textContent=res.length.toLocaleString()+' player'+(res.length===1?'':'s');
-  const L=$('list');L.textContent='';
+  const Ls=$('list');Ls.textContent='';
   res.slice(page*PGS,page*PGS+PGS).forEach((x,i)=>{
     const d=document.createElement('div');d.className='row';
-    const a=document.createElement('div');a.className='a';
-    const n=document.createElement('span');n.textContent=(page*PGS+i+1)+'. '+x.name;
-    const v=document.createElement('b');v.textContent=x.ca+' / '+x.pa;a.append(n,v);
-    const s=document.createElement('div');s.className='s';
-    s.textContent='Age '+x.age+' | '+x.best+' | '+x.club+' | growth +'+(x.pa-x.ca)+' | rep '+x.rep;
-    d.append(a,s);L.appendChild(d)});
+    const flags=[x.temp<=8?`<span class="lo">hot-head (Temp ${x.temp})</span>`:'',x.cons<=8?`<span class="lo">inconsistent (Cons ${x.cons})</span>`:'',x.bm>=16?`<span class="hi">big-game player (BM ${x.bm})</span>`:''].filter(Boolean).join(' ');
+    d.innerHTML=`<div class="a"><span>${page*PGS+i+1}. ${esc(x.name)}</span><b>${x.ca} / ${x.pa}</b></div>
+      <div class="s">Age ${x.age} | ${pos?pos+' '+rating(x,pos)+'/20':x.best} | ${esc(x.club)} | growth +${x.pa-x.ca} | rep ${x.rep}</div>
+      <div class="m">${x.vs!=null?`<span class="${x.vs>=0?'up':'dn'}">${x.vs>=0?'+':''}${x.vs.toFixed(0)} vs yours</span>`:''}
+        <span>Derby <span class="${tone(mf(x,'derby'))}">${mf(x,'derby').toFixed(0)}</span></span><span>Top <span class="${tone(mf(x,'top'))}">${mf(x,'top').toFixed(0)}</span></span><span>Run-in <span class="${tone(mf(x,'runin'))}">${mf(x,'runin').toFixed(0)}</span></span><span>Routine <span class="${tone(mf(x,'routine'))}">${mf(x,'routine').toFixed(0)}</span></span>${flags?' '+flags:''}</div>`;
+    Ls.appendChild(d)});
+  if(!res.length)Ls.innerHTML='<div class="row mut">No one matches. Widen the CA range, raise the reputation margin, or untick a filter.</div>';
   const pg=$('pg');pg.textContent='';
-  const pv=document.createElement('button');pv.textContent='Prev';pv.disabled=page<=0;pv.addEventListener('click',()=>{page--;render();$('cnt').scrollIntoView({block:'start'})});
+  const pv=document.createElement('button');pv.textContent='Prev';pv.disabled=page<=0;pv.addEventListener('click',()=>{page--;render(L);$('cnt').scrollIntoView({block:'start'})});
   const sp=document.createElement('span');sp.textContent='Page '+(page+1)+' of '+pages;
-  const nx=document.createElement('button');nx.textContent='Next';nx.disabled=page>=pages-1;nx.addEventListener('click',()=>{page++;render();$('cnt').scrollIntoView({block:'start'})});
-  pg.append(pv,sp,nx)}
+  const nx=document.createElement('button');nx.textContent='Next';nx.disabled=page>=pages-1;nx.addEventListener('click',()=>{page++;render(L);$('cnt').scrollIntoView({block:'start'})});
+  pg.append(pv,sp,nx);
+  $('foot').textContent=(L&&L.who?`"vs yours" compares each player with ${L.who.name} on ability, ${pos} rating and the chosen big-game rating, in CA points. `:'Pick a position to compare players with your own. ')+'Derby = Big Matches, Pressure, Temperament; Top = Big Matches, Pressure; Run-in = Consistency, Pressure, Big Matches; Routine = Consistency (1-20; green 14+, red 9 or less).'}
 Object.keys(SORTS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=SORTS[k][0];$('so').appendChild(o)});
-['wk','gem','fa'].forEach(k=>$('t_'+k).addEventListener('click',()=>setTab(k)));
-['fc','fp','so','jn','mr','mg'].forEach(id=>$(id).addEventListener(id==='fc'||id==='mr'||id==='mg'?'input':'change',()=>run()));
+MT.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.n;$('mt').appendChild(o)});
+PS.filter(p=>p!=='SW').forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;$('fp').appendChild(o)});
+Object.keys(TABS).forEach(k=>$('t_'+k).addEventListener('click',()=>setTab(k)));
+['fc','fn','mr','mg'].forEach(id=>$(id).addEventListener('input',()=>run()));
+['so','mt','jn','rc'].forEach(id=>$(id).addEventListener('change',()=>run()));
+$('fp').addEventListener('change',()=>{caAuto=true;if($('fp').value&&tab==='sg')$('so').value='overall';run()});
+['cmin','cmax'].forEach(id=>$(id).addEventListener('input',()=>{caAuto=false;run()}));
+$('rreset').addEventListener('click',()=>{caAuto=true;run()});
 
 $('file').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   $('err').textContent='Reading '+f.name+'...';S=null;$('ui').hidden=$('out').hidden=true;
   try{
     S=parse(await f.arrayBuffer());$('err').textContent='';
-    $('meta').textContent='Managed club: '+S.hdr+' | version '+S.ver+' | season '+S.sy+' | '+S.pls.length.toLocaleString()+' players | '+(S.size/1048576).toFixed(1)+' MB';
-    const sel=$('fp');sel.length=1;['GK','SW','DL','DC','DR','DM','ML','MC','MR','AML','AMC','AMR','ST','WBL','WBR'].forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;sel.appendChild(o)});
+    mine=S.pls.filter(x=>x.per.club===S.managedId);
+    $('meta').textContent='Managed club: '+S.hdr+' | version '+S.ver+' | season '+S.sy+' | '+S.pls.length.toLocaleString()+' players, '+mine.length+' at your club | '+(S.size/1048576).toFixed(1)+' MB';
     const mr=S.crep.get(S.managedId)||0;$('mr').value=mr;
     $('jnote').textContent='Your club reputation in the file: '+mr+' (editable). A rough guide only: real willingness to join also depends on wages, playing time and more.';
-    $('ui').hidden=$('out').hidden=false;setTab('wk');
+    caAuto=true;$('ui').hidden=$('out').hidden=false;setTab(tab);
   }catch(x){$('err').textContent='Could not read this save: '+x.message+'\nThe layout may differ from what this page expects.'}
 });
 </script>

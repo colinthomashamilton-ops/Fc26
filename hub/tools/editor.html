@@ -105,7 +105,6 @@
   <div class="tabs">
     <button class="tab active" data-tab="load">Load</button>
     <button class="tab" data-tab="sq">Squad</button>
-    <button class="tab" data-tab="sg">Signings</button>
     <button class="tab" data-tab="ply">Players</button>
     <button class="tab" data-tab="fin">Finances</button>
     <button class="tab" data-tab="save">Save</button>
@@ -127,10 +126,6 @@
   <div id="sqBody"></div>
 </section>
 
-<section data-pane="sg" class="hidden">
-  <h2>Signings</h2>
-  <div id="sgBody"><p class="status">Load a save first.</p></div>
-</section>
 
 <section data-pane="ply" class="hidden">
   <h2>Players</h2>
@@ -248,7 +243,6 @@
   function showTab(t) {
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
     document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== t));
-    if (t === 'sg') renderSignings();
   }
 
   // ---------- load ----------
@@ -930,72 +924,6 @@
     // Discipline: low Temperament, or high Aggression with modest Temperament, risks a card in a derby.
     const hot = xi.map(x => x.pl).filter(pl => pl.temp <= 8 || (pl.aggr >= 16 && pl.temp <= 11));
     return { T, notes, hot };
-  }
-
-  // ---------- signings ----------
-  // Searches the whole database for players who'd improve a position, and rates each on the league match types.
-  const mfFor = (pl, id) => { const m = MATCH_TYPES.find(x => x.id === id), ks = Object.keys(m.w); if (!ks.length) return 10; let t = 0, n = 0; for (const k of ks) { t += m.w[k] * pl[k]; n += m.w[k]; } return t / n; };
-  const SIGN_MT = ['routine', 'derby', 'top', 'runin'];
-  function renderSignings() {
-    if (!squad.length) { $('sgBody').innerHTML = '<p class="status">Load a save first.</p>'; return; }
-    const slotsUsed = [...new Set(FORMS[formation].flat())];
-    const sel = (id, opts, cur) => `<select id="${id}" style="width:100%;padding:9px;border-radius:8px;background:#0d1830;color:var(--text);border:1px solid var(--line);font-size:16px">${opts.map(([v, t]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
-    const f = signFilters;
-    $('sgBody').innerHTML = `
-      <div class="row"><div><label>Position</label>${sel('sgPos', slotsUsed.map(s => [s, s]), f.pos)}</div>
-        <div><label>Rate for</label>${sel('sgMT', [['all', 'All big games (Derby, Top clash, Run-in)']].concat(MATCH_TYPES.filter(m => m.k > 0).map(m => [m.id, m.n])), f.mt)}</div></div>
-      <div class="row"><div><label>Max age</label><input type="number" id="sgAge" value="${f.age}" min="15" max="40"></div>
-        <div><label>CA range (min to max)</label><div style="display:flex;gap:6px"><input type="number" id="sgCA" value="${f.ca}" min="0" max="200"><input type="number" id="sgCAx" value="${f.cax}" min="0" max="200"></div></div></div>
-      <div class="row"><div><label>Min PA</label><input type="number" id="sgPA" value="${f.pa}" min="1" max="200"></div>
-        <div><label>Sort by</label>${sel('sgSort', [['overall', 'Overall (ability + match factor)'], ['mf', 'Match factor'], ['ca', 'Current ability'], ['pa', 'Potential']], f.sort)}</div></div>
-      <div class="row"><div><label>Name contains (optional)</label><input type="text" id="sgName" value="${esc(f.name)}" autocomplete="off"></div>
-        <div style="display:flex;align-items:end"><button id="sgGo">Find signings</button></div></div>
-      <div id="sgRes"></div>`;
-    $('sgGo').addEventListener('click', () => {
-      if ($('sgPos').value !== signFilters.pos) { $('sgCA').value = 0; $('sgCAx').value = 0; }
-      Object.assign(signFilters, { pos: $('sgPos').value, mt: $('sgMT').value, age: +$('sgAge').value || 40, ca: +$('sgCA').value || 0, cax: +$('sgCAx').value || 0, pa: +$('sgPA').value || 1, sort: $('sgSort').value, name: $('sgName').value });
-      findSignings();
-    });
-    if (f.ran) findSignings();
-  }
-  let signFilters = { pos: 'GK', mt: 'all', age: 29, ca: 0, cax: 0, pa: 0, sort: 'overall', name: '', ran: false };
-  function findSignings() {
-    const f = signFilters; f.ran = true;
-    const best = pickXI(formation);
-    const starters = Object.values(best.out).filter(x => x.sl.s === f.pos).sort((a, b) => a.score - b.score);
-    const target = starters[0];   // upgrade the weakest starter in that position
-    // Default range: 5 below your starter up to 20 above (a realistic level for your club); 0 means use the default.
-    if (!f.ca) f.ca = target ? Math.max(1, target.pl.ca - 5) : 100;
-    if (!f.cax) f.cax = target ? target.pl.ca + 20 : 200;
-    const mtIds = f.mt === 'all' ? ['derby', 'top', 'runin'] : [f.mt];
-    const mf = pl => avg(mtIds.map(id => mfFor(pl, id)));
-    const k = avg(mtIds.map(id => MATCH_TYPES.find(m => m.id === id).k));
-    const q = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    const mine = new Set(squad.map(x => x.p));
-    const rows = [];
-    for (const p of players) {
-      if (mine.has(p) || myIds.has(u32(orig, p.pers - 10))) continue;
-      if (q && !p.key.includes(q)) continue;
-      const ca = u16(work, p.off + R.CA), pa = u16(work, p.off + R.PA);
-      if (ca < f.ca || ca > f.cax || pa < f.pa) continue;
-      const r = work[p.off + R.POS + SLOTS.indexOf(f.pos)]; if (r < 15) continue;
-      const e = makeEntry(p, 'Target'); if (e.age > f.age) continue;
-      const m = mf(e), score = e.ca * posFactor(r) + (m - 10) * k;
-      rows.push({ e, r, m, score, upg: target ? score - (target.pl.ca * posFactor(target.r) + (mf(target.pl) - 10) * k) : 0 });
-    }
-    if ($('sgCA')) { $('sgCA').value = f.ca; $('sgCAx').value = f.cax; }
-    const key = { overall: x => x.score, mf: x => x.m, ca: x => x.e.ca, pa: x => x.e.pa }[f.sort];
-    rows.sort((a, b) => key(b) - key(a));
-    const top = rows.slice(0, 40);
-    const flag = e => [e.temp <= 8 ? `<span style="color:#ff8a8a">hot-head (Temp ${e.temp})</span>` : '', e.cons <= 8 ? `<span style="color:#ff8a8a">inconsistent (Cons ${e.cons})</span>` : '', e.bm >= 16 ? `<span style="color:#3ecf8e">big-game player (BM ${e.bm})</span>` : ''].filter(Boolean).join(' ');
-    const mfCell = v => `<span style="color:${v >= 14 ? '#3ecf8e' : v <= 9 ? '#ff8a8a' : 'inherit'}">${v.toFixed(0)}</span>`;
-    $('sgRes').innerHTML = `
-      <p class="status">${target ? `Current ${f.pos}: <b>${esc(target.pl.name)}</b> (CA ${target.pl.ca}, ${target.r}/20; Derby ${mfFor(target.pl, 'derby').toFixed(0)}, Top ${mfFor(target.pl, 'top').toFixed(0)}, Run-in ${mfFor(target.pl, 'runin').toFixed(0)}). ` : ''}${rows.length} players found${rows.length > 40 ? ', top 40 shown' : ''}. CA ${f.ca}–${f.cax}${target ? ' (default: 5 below your starter to 20 above; set both to 0 to reset)' : ''}.</p>
-      <div style="overflow:auto"><table class="sq"><tr><th>Player</th><th>Club</th><th class="n">Age</th><th class="n">CA</th><th class="n">PA</th><th class="n">Pos</th><th class="n">vs yours</th><th class="n">Routine</th><th class="n">Derby</th><th class="n">Top</th><th class="n">Run-in</th><th>Notes</th></tr>
-      ${top.map(x => `<tr style="cursor:default"><td><b>${esc(x.e.name)}</b></td><td>${esc(clubShort(u32(orig, x.e.p.pers - 10)) || '—')}</td><td class="n">${x.e.age}</td><td class="n">${x.e.ca}</td><td class="n">${x.e.pa}</td><td class="n">${x.r}</td>
-        <td class="n" style="color:${x.upg >= 0 ? '#3ecf8e' : '#ff8a8a'}">${x.upg >= 0 ? '+' : ''}${x.upg.toFixed(0)}</td>${SIGN_MT.map(id => `<td class="n">${mfCell(mfFor(x.e, id))}</td>`).join('')}<td style="font-size:12px">${flag(x.e)}</td></tr>`).join('') || '<tr><td colspan="12">No one matches. Loosen the filters.</td></tr>'}
-      </table></div>
-      <p class="note">"vs yours" compares each player with your weakest starter in that position on ability, position rating and the chosen match type, in CA points. Routine = Consistency; Derby = Big Matches, Pressure, Temperament; Top = Big Matches, Pressure; Run-in = Consistency, Pressure, Big Matches (all 1-20; green 14+, red 9 or less). Fee, wage and contract aren't read from the save yet.</p>`;
   }
 
   // ---------- matchups: pick players to suit the opponent ----------
